@@ -38,7 +38,9 @@
 </div>
 
 <p align="center">
-  <a href="https://amazynk.com/baler/"><img src=".github/assets/screenshots/hero.webp" alt="Baler browsing a nested tar.zst archive inside website-backup.zip, with a live preview of banner.png on the right" width="880"></a>
+  <a href="https://amazynk.com/baler/#film"><img src=".github/assets/film.webp" alt="Watch the 52-second Baler launch film — browsing nested archives, live photo previews, smart compression and safe extraction" width="880"></a>
+  <br>
+  <sub>Watch <a href="https://amazynk.com/baler/#film">the 52-second launch film</a> on amazynk.com/baler, or see the silent <a href="docs/media/demo.mp4">70-second UI walkthrough</a>.</sub>
 </p>
 
 ## About
@@ -51,8 +53,8 @@ machine to work when packing or extracting.
 Every format reader and compression codec is written in safe Rust with zero C or C++ code. Safety
 checks are on by default — blocking path escapes, zip bombs and symlink tricks, while preserving
 macOS Gatekeeper and Windows SmartScreen download warnings. There is no account, no ads and no
-telemetry. See [amazynk.com/baler](https://amazynk.com/baler/) or watch the
-[70-second video tour](docs/media/demo.mp4).
+telemetry. See [amazynk.com/baler](https://amazynk.com/baler/) for downloads and the interactive
+format list.
 
 ## Features
 
