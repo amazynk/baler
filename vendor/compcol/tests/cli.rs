@@ -1,0 +1,515 @@
+//! End-to-end tests for the `compcol` binary.
+//!
+//! Spawns the binary built by Cargo (via the `CARGO_BIN_EXE_compcol`
+//! environment variable Cargo sets for integration tests) and drives it
+//! via stdin/stdout/file I/O. Tests use unique scratch paths inside
+//! `std::env::temp_dir()` so they run in parallel without colliding.
+
+#![cfg(feature = "factory")]
+
+use std::{
+    fs,
+    io::{Read, Write},
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    sync::atomic::{AtomicU64, Ordering},
+};
+
+const BIN: &str = env!("CARGO_BIN_EXE_compcol");
+
+/// Unique tempdir per test invocation. Removed at Drop.
+struct Scratch {
+    path: PathBuf,
+}
+
+impl Scratch {
+    fn new(label: &str) -> Self {
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
+        let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let pid = std::process::id();
+        let path = std::env::temp_dir().join(format!("compcol-test-{pid}-{n}-{label}"));
+        fs::create_dir_all(&path).expect("create scratch");
+        Self { path }
+    }
+    fn file(&self, name: &str) -> PathBuf {
+        self.path.join(name)
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.path);
+    }
+}
+
+/// Spawn the binary with the given args and stdin payload; return stdout +
+/// the exit status code.
+fn run_with_stdin(args: &[&str], stdin: &[u8]) -> (Vec<u8>, Vec<u8>, i32) {
+    let mut child = Command::new(BIN)
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn compcol");
+    // The child can exit before we finish writing stdin (e.g. usage
+    // errors that fail fast without consuming input). The kernel then
+    // returns EPIPE; treat that as "child ate what it wanted, move on."
+    if let Err(e) = child.stdin.as_mut().unwrap().write_all(stdin)
+        && e.kind() != std::io::ErrorKind::BrokenPipe
+    {
+        panic!("write stdin: {e:?}");
+    }
+    drop(child.stdin.take());
+    let mut out = Vec::new();
+    let mut err = Vec::new();
+    child
+        .stdout
+        .as_mut()
+        .unwrap()
+        .read_to_end(&mut out)
+        .unwrap();
+    child
+        .stderr
+        .as_mut()
+        .unwrap()
+        .read_to_end(&mut err)
+        .unwrap();
+    let status = child.wait().expect("wait");
+    let code = status.code().unwrap_or(-1);
+    (out, err, code)
+}
+
+/// Spawn the binary with no stdin redirected (e.g. file mode).
+fn run(args: &[&str]) -> (Vec<u8>, Vec<u8>, i32) {
+    let child = Command::new(BIN)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn compcol");
+    let out = child.wait_with_output().expect("wait");
+    (out.stdout, out.stderr, out.status.code().unwrap_or(-1))
+}
+
+fn file_contents(p: &Path) -> Vec<u8> {
+    fs::read(p).expect("read")
+}
+
+// ─── help / list / version ───────────────────────────────────────────────
+
+#[test]
+fn help_prints_usage_and_exits_zero() {
+    let (out, _err, code) = run(&["--help"]);
+    assert_eq!(code, 0);
+    let s = String::from_utf8_lossy(&out);
+    assert!(s.contains("Usage:"), "{}", s);
+    assert!(s.contains("--decompress"), "{}", s);
+}
+
+#[test]
+fn version_prints_pkg_version() {
+    let (out, _err, code) = run(&["--version"]);
+    assert_eq!(code, 0);
+    assert!(String::from_utf8_lossy(&out).starts_with("compcol "));
+}
+
+#[test]
+fn list_includes_compiled_algorithms() {
+    let (out, _err, code) = run(&["--list"]);
+    assert_eq!(code, 0);
+    let s = String::from_utf8(out).unwrap();
+    for name in ["rle", "deflate", "zlib", "gzip"] {
+        assert!(s.contains(name), "expected '{name}' in list output:\n{s}");
+    }
+}
+
+#[test]
+fn missing_type_is_usage_error() {
+    let (_out, err, code) = run_with_stdin(&[], b"hello");
+    assert_eq!(code, 2);
+    assert!(String::from_utf8_lossy(&err).contains("-t ALGO is required"));
+}
+
+#[test]
+fn unknown_type_is_usage_error() {
+    let (_out, err, code) = run_with_stdin(&["-t", "bogus", "-c"], b"hello");
+    assert_eq!(code, 2);
+    assert!(
+        String::from_utf8_lossy(&err).contains("unknown algorithm"),
+        "{}",
+        String::from_utf8_lossy(&err)
+    );
+}
+
+#[test]
+fn unknown_flag_is_usage_error() {
+    let (_out, err, code) = run_with_stdin(&["--banana"], b"");
+    assert_eq!(code, 2);
+    assert!(String::from_utf8_lossy(&err).contains("unknown option"));
+}
+
+// ─── pipe mode round-trips ───────────────────────────────────────────────
+
+#[test]
+fn pipe_round_trip_gzip() {
+    let input = b"The quick brown fox jumps over the lazy dog. ".repeat(20);
+    let (encoded, _err, code) = run_with_stdin(&["-t", "gzip"], &input);
+    assert_eq!(code, 0);
+    // Magic bytes confirm we really emitted gzip.
+    assert_eq!(&encoded[..2], &[0x1F, 0x8B]);
+    let (decoded, _err, code) = run_with_stdin(&["-t", "gzip", "-d"], &encoded);
+    assert_eq!(code, 0);
+    assert_eq!(decoded, input);
+}
+
+#[test]
+fn pipe_decode_drains_internal_block_buffer() {
+    // Regression: a highly-compressible large input decodes to far more than
+    // one output-buffer's worth. Block-buffering decoders (notably bzip2)
+    // decode an entire block internally; the CLI must drain that buffer after
+    // the compressed input is consumed instead of stopping at the first
+    // buffer-full (which previously truncated bzip2 output at 64 KiB).
+    let input = b"the quick brown fox jumps over the lazy dog 0123456789\n".repeat(100_000);
+    for codec in ["bzip2", "gzip", "xz", "zstd", "lzma", "lz4", "brotli"] {
+        let (encoded, _err, code) = run_with_stdin(&["-t", codec], &input);
+        assert_eq!(code, 0, "{codec} encode failed");
+        let (decoded, err, code) = run_with_stdin(&["-t", codec, "-d"], &encoded);
+        assert_eq!(
+            code,
+            0,
+            "{codec} decode failed: {}",
+            String::from_utf8_lossy(&err)
+        );
+        assert_eq!(
+            decoded.len(),
+            input.len(),
+            "{codec} decode truncated: got {} of {} bytes",
+            decoded.len(),
+            input.len()
+        );
+        assert_eq!(decoded, input, "{codec} decode mismatch");
+    }
+}
+
+#[test]
+fn auto_detect_decompress_gzip_via_pipe() {
+    // Compress with an explicit -t, then decompress with NO -t: the binary
+    // must auto-detect gzip from the 1F 8B magic.
+    let input = b"auto-detect me, please, from my magic bytes".repeat(8);
+    let (encoded, _err, code) = run_with_stdin(&["-t", "gzip"], &input);
+    assert_eq!(code, 0);
+    assert_eq!(&encoded[..2], &[0x1F, 0x8B]);
+
+    // No -t on the decompress side.
+    let (decoded, err, code) = run_with_stdin(&["-d"], &encoded);
+    assert_eq!(code, 0, "stderr: {}", String::from_utf8_lossy(&err));
+    assert_eq!(decoded, input);
+}
+
+#[test]
+fn auto_detect_unknown_format_is_usage_error() {
+    // Plain text has no recognizable magic; -d with no -t must fail clearly.
+    let (_out, err, code) = run_with_stdin(&["-d"], b"this is not a compressed stream at all");
+    assert_eq!(code, 2);
+    let s = String::from_utf8_lossy(&err);
+    assert!(s.contains("could not detect format"), "stderr: {s}");
+}
+
+#[test]
+fn pipe_round_trip_zlib() {
+    let input = b"compress me through zlib".to_vec();
+    let (encoded, _err, code) = run_with_stdin(&["-t", "zlib"], &input);
+    assert_eq!(code, 0);
+    assert_eq!(encoded[0], 0x78); // standard zlib CMF byte
+    let (decoded, _err, code) = run_with_stdin(&["-t", "zlib", "-d"], &encoded);
+    assert_eq!(code, 0);
+    assert_eq!(decoded, input);
+}
+
+#[test]
+fn pipe_round_trip_deflate() {
+    let input = b"raw deflate stream payload bytes".to_vec();
+    let (encoded, _err, code) = run_with_stdin(&["-t", "deflate"], &input);
+    assert_eq!(code, 0);
+    let (decoded, _err, code) = run_with_stdin(&["-t", "deflate", "-d"], &encoded);
+    assert_eq!(code, 0);
+    assert_eq!(decoded, input);
+}
+
+#[test]
+fn pipe_round_trip_rle() {
+    let input = b"aaabbbcccdddeeee".to_vec();
+    let (encoded, _err, code) = run_with_stdin(&["-t", "rle"], &input);
+    assert_eq!(code, 0);
+    let (decoded, _err, code) = run_with_stdin(&["-t", "rle", "-d"], &encoded);
+    assert_eq!(code, 0);
+    assert_eq!(decoded, input);
+}
+
+// ─── file modes ─────────────────────────────────────────────────────────
+
+#[test]
+fn in_place_compress_removes_input() {
+    let s = Scratch::new("inplace_compress");
+    let input = s.file("data.txt");
+    fs::write(&input, b"hello in place world\n").unwrap();
+
+    let (_out, err, code) = run(&["-t", "gzip", input.to_str().unwrap()]);
+    assert_eq!(code, 0, "stderr: {}", String::from_utf8_lossy(&err));
+    assert!(!input.exists(), "input should have been removed");
+    let gz = s.file("data.txt.gz");
+    assert!(gz.exists(), "output {} not created", gz.display());
+
+    // Round-trip via decompress.
+    let (_out, err, code) = run(&["-t", "gzip", "-d", gz.to_str().unwrap()]);
+    assert_eq!(code, 0, "stderr: {}", String::from_utf8_lossy(&err));
+    assert!(!gz.exists(), "compressed input should have been removed");
+    assert_eq!(file_contents(&input), b"hello in place world\n");
+}
+
+#[test]
+fn keep_preserves_input() {
+    let s = Scratch::new("keep");
+    let input = s.file("kept.txt");
+    fs::write(&input, b"keep me").unwrap();
+
+    let (_out, err, code) = run(&["-t", "gzip", "-k", input.to_str().unwrap()]);
+    assert_eq!(code, 0, "stderr: {}", String::from_utf8_lossy(&err));
+    assert!(input.exists(), "-k should have preserved input");
+    assert!(s.file("kept.txt.gz").exists());
+}
+
+#[test]
+fn stdout_flag_keeps_input_and_writes_to_stdout() {
+    let s = Scratch::new("stdout_flag");
+    let input = s.file("a.txt");
+    fs::write(&input, b"stdout please").unwrap();
+    let (out, err, code) = run(&["-t", "gzip", "-c", input.to_str().unwrap()]);
+    assert_eq!(code, 0, "stderr: {}", String::from_utf8_lossy(&err));
+    assert!(input.exists(), "-c must not remove input");
+    assert_eq!(&out[..2], &[0x1F, 0x8B]);
+}
+
+#[test]
+fn output_flag_writes_to_specified_path() {
+    let s = Scratch::new("oflag");
+    let input = s.file("src.txt");
+    let dst = s.file("out/elsewhere.bin");
+    fs::create_dir_all(s.file("out")).unwrap();
+    fs::write(&input, b"to elsewhere").unwrap();
+
+    let (_out, err, code) = run(&[
+        "-t",
+        "gzip",
+        "-o",
+        dst.to_str().unwrap(),
+        input.to_str().unwrap(),
+    ]);
+    assert_eq!(code, 0, "stderr: {}", String::from_utf8_lossy(&err));
+    assert!(input.exists(), "-o must not remove input");
+    assert!(dst.exists(), "-o destination missing");
+    assert_eq!(&file_contents(&dst)[..2], &[0x1F, 0x8B]);
+}
+
+#[test]
+fn refuses_to_overwrite_existing_output() {
+    let s = Scratch::new("overwrite_no_f");
+    let input = s.file("z.txt");
+    fs::write(&input, b"data").unwrap();
+    fs::write(s.file("z.txt.gz"), b"pre-existing").unwrap();
+
+    let (_out, err, code) = run(&["-t", "gzip", input.to_str().unwrap()]);
+    assert_eq!(code, 2);
+    assert!(
+        String::from_utf8_lossy(&err).contains("output exists"),
+        "{}",
+        String::from_utf8_lossy(&err)
+    );
+    // Original output unchanged, input still present.
+    assert_eq!(file_contents(&s.file("z.txt.gz")), b"pre-existing");
+    assert!(input.exists());
+}
+
+#[test]
+fn force_overwrites_existing_output() {
+    let s = Scratch::new("overwrite_force");
+    let input = s.file("z.txt");
+    fs::write(&input, b"new data").unwrap();
+    fs::write(s.file("z.txt.gz"), b"old").unwrap();
+
+    let (_out, err, code) = run(&["-t", "gzip", "-f", input.to_str().unwrap()]);
+    assert_eq!(code, 0, "stderr: {}", String::from_utf8_lossy(&err));
+    let new = file_contents(&s.file("z.txt.gz"));
+    assert_eq!(&new[..2], &[0x1F, 0x8B]);
+    assert!(!input.exists());
+}
+
+#[test]
+fn force_target_not_deleted_when_codec_errors_midstream() {
+    // Regression for L12: a mid-stream codec error on an existing
+    // --force target must not delete the user's pre-existing file. We
+    // feed corrupt gzip so stream_decode fails after the output was
+    // opened (and truncated). The file must still exist afterwards.
+    let s = Scratch::new("force_no_delete");
+    let bad = s.file("bad.gz");
+    // Valid gzip magic + method/flags + zeroed mtime, then garbage that
+    // is not a valid deflate stream — decode starts then errors.
+    fs::write(
+        &bad,
+        b"\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\x03\xff\xff\xff\xff",
+    )
+    .unwrap();
+
+    let out = s.file("preexisting.out");
+    fs::write(&out, b"precious user data").unwrap();
+
+    let (_o, _err, code) = run(&[
+        "-t",
+        "gzip",
+        "-d",
+        "-f",
+        "-o",
+        out.to_str().unwrap(),
+        bad.to_str().unwrap(),
+    ]);
+    assert_ne!(code, 0, "expected the corrupt input to fail");
+    // The pre-existing target must survive the error (truncated, but
+    // present — not removed). Before the fix it was unconditionally
+    // deleted.
+    assert!(
+        out.exists(),
+        "pre-existing --force target was deleted on codec error"
+    );
+}
+
+#[test]
+fn decompress_requires_matching_extension_in_inplace_mode() {
+    let s = Scratch::new("dec_ext");
+    let bogus = s.file("data.txt"); // wrong extension for gzip
+    fs::write(&bogus, b"\x1f\x8b\x08\x00").unwrap(); // gzip-like prefix
+    let (_out, err, code) = run(&["-t", "gzip", "-d", bogus.to_str().unwrap()]);
+    assert_eq!(code, 2);
+    assert!(
+        String::from_utf8_lossy(&err).contains("doesn't end with"),
+        "{}",
+        String::from_utf8_lossy(&err)
+    );
+}
+
+#[test]
+fn long_options_with_equals() {
+    let input = b"hello".repeat(100);
+    let (encoded, _err, code) = run_with_stdin(&["--type=gzip"], &input);
+    assert_eq!(code, 0);
+    let (decoded, _err, code) = run_with_stdin(&["--type=gzip", "--decompress"], &encoded);
+    assert_eq!(code, 0);
+    assert_eq!(decoded, input);
+}
+
+#[test]
+fn short_t_with_attached_value() {
+    let input = b"hi";
+    let (encoded, _err, code) = run_with_stdin(&["-tgzip"], input);
+    assert_eq!(code, 0);
+    assert_eq!(&encoded[..2], &[0x1F, 0x8B]);
+}
+
+// ─── cross-tool sanity: our binary's output decompresses with system gunzip ──
+
+#[test]
+fn output_decompresses_with_system_gunzip() {
+    if Command::new("gunzip")
+        .arg("--version")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map(|s| !s.success())
+        .unwrap_or(true)
+    {
+        println!("skipping: gunzip not available");
+        return;
+    }
+    let input = b"Mary had a little lamb. ".repeat(200);
+    let (encoded, _err, code) = run_with_stdin(&["-t", "gzip"], &input);
+    assert_eq!(code, 0);
+    let mut child = Command::new("gunzip")
+        .arg("-c")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.as_mut().unwrap().write_all(&encoded).unwrap();
+    drop(child.stdin.take());
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success());
+    assert_eq!(out.stdout, input);
+}
+
+// ─── --level / -l flag ──────────────────────────────────────────────────
+
+#[test]
+fn level_flag_round_trips_through_compression() {
+    // Pick a reasonably-compressible payload (highly compressible data
+    // collapses to the same few bytes at every level on small inputs).
+    let payload: Vec<u8> = (0..16usize * 1024)
+        .map(|i| (i.wrapping_mul(2654435761) >> 8) as u8)
+        .collect();
+    let (out, _err, code) = run_with_stdin(&["-t", "gzip", "-l", "9", "-c"], &payload);
+    assert_eq!(code, 0);
+    assert!(!out.is_empty());
+    // And the resulting bytes decompress back.
+    let (back, _err, code) = run_with_stdin(&["-t", "gzip", "-d", "-c"], &out);
+    assert_eq!(code, 0);
+    assert_eq!(back, payload);
+}
+
+#[test]
+#[cfg(feature = "zstd")]
+fn level_equals_form_is_accepted() {
+    let (out, _err, code) = run_with_stdin(&["-t", "zstd", "--level=19", "-c"], b"hello\n");
+    assert_eq!(code, 0);
+    // zstd magic.
+    assert_eq!(&out[..4], &[0x28, 0xB5, 0x2F, 0xFD]);
+}
+
+#[test]
+fn short_l_attached_value() {
+    let (out, _err, code) = run_with_stdin(&["-t", "gzip", "-l5", "-c"], b"hi\n");
+    assert_eq!(code, 0);
+    // gzip magic.
+    assert_eq!(&out[..2], &[0x1F, 0x8B]);
+}
+
+#[test]
+fn level_with_non_integer_is_usage_error() {
+    let (_out, err, code) = run_with_stdin(&["-t", "gzip", "-l", "abc", "-c"], b"data");
+    assert_eq!(code, 2);
+    assert!(
+        String::from_utf8_lossy(&err).contains("--level"),
+        "stderr was {}",
+        String::from_utf8_lossy(&err)
+    );
+}
+
+#[test]
+fn level_with_decompress_is_usage_error() {
+    let (_out, err, code) = run_with_stdin(&["-t", "gzip", "-d", "-l", "5", "-c"], b"data");
+    assert_eq!(code, 2);
+    assert!(
+        String::from_utf8_lossy(&err).contains("--level"),
+        "stderr was {}",
+        String::from_utf8_lossy(&err)
+    );
+}
+
+#[test]
+fn level_ignored_on_algorithms_without_a_level_knob() {
+    // rle has no level. --level is a no-op rather than an error.
+    let (out, _err, code) = run_with_stdin(&["-t", "rle", "-l", "5", "-c"], b"aaaa");
+    assert_eq!(code, 0);
+    let (back, _err, code) = run_with_stdin(&["-t", "rle", "-d", "-c"], &out);
+    assert_eq!(code, 0);
+    assert_eq!(back, b"aaaa");
+}

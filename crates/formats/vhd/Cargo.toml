@@ -1,0 +1,18 @@
+[package]
+name = "baler-format-vhd"
+description = "VHD and VHDX virtual disks for baler (the disk inside, as a volume)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+baler-format-volume = { path = "../volume" }
+
+[dev-dependencies]
+flate2.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

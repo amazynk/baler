@@ -1,0 +1,9 @@
+Made for baler by crates/formats/disk/tests/make-fixtures.sh with mksquashfs 4.7
+(squashfs-tools), one image per compressor (gzip, lzma, lzo, lz4, xz, zstd), 4 KiB blocks,
+from a small generated tree plus a hard link, a sparse file and a FIFO; stored
+gzip-compressed. Cross-checked with 7-Zip.
+
+xattr.sqfs (gzip, made the same way from a tree in tmpfs) carries user extended
+attributes set with setfattr: on a file, on a directory, a binary value, and a 300-byte
+value two files share (stored once, out of line). baler extracts the same attributes as
+`unsquashfs` restores (compared with getfattr).

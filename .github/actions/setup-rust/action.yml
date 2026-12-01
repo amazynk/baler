@@ -1,0 +1,38 @@
+name: Set up Rust (pinned)
+description: >
+  Installs the toolchain pinned in rust-toolchain.toml (channel, components) plus optional
+  extra targets, and restores the cargo cache.
+inputs:
+  targets:
+    description: Space-separated extra rustup targets.
+    required: false
+    default: ""
+  cache-key:
+    description: Extra key for Swatinem/rust-cache (e.g. job name).
+    required: false
+    default: ""
+  save-cache:
+    description: Whether this job saves the cache (only on main to save cache quota).
+    required: false
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Install toolchain from rust-toolchain.toml
+      shell: bash
+      env:
+        EXTRA_TARGETS: ${{ inputs.targets }}
+      run: |
+        channel=$(sed -n 's/^channel *= *"\(.*\)".*/\1/p' rust-toolchain.toml)
+        components=$(sed -n 's/^components *= *\[\(.*\)\].*/\1/p' rust-toolchain.toml | tr -d '" ' | tr ',' ' ')
+        test -n "$channel" || { echo "no channel in rust-toolchain.toml"; exit 1; }
+        args=(--profile minimal)
+        for c in $components; do args+=(--component "$c"); done
+        for t in $EXTRA_TARGETS; do args+=(--target "$t"); done
+        rustup toolchain install "$channel" "${args[@]}"
+        rustup show active-toolchain
+        rustc --version --verbose
+    - uses: Swatinem/rust-cache@v2
+      with:
+        key: ${{ inputs.cache-key }}
+        save-if: ${{ inputs.save-cache }}

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Nautilus script (fallback when nautilus-python is unavailable). Install by copying to
+# ~/.local/share/nautilus/scripts/ and chmod +x; it appears under right-click > Scripts.
+# Nautilus passes the selected local files as arguments. Extract each archive into a folder named after it.
+exec baler --gui --extract-to-folder "$@"

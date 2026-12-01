@@ -1,0 +1,3 @@
+names-cp1251.tar and names-sjis.tar were made for baler (licensed like baler) by
+make_names.py in this directory, with Python's tarfile (GNU format, names encoded as
+CP1251 and Shift-JIS, no pax records).

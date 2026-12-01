@@ -1,0 +1,10 @@
+ALZ samples from the unalz project (github.com/alkegi/unalz, tests/data), made by real
+ALZip builds across versions and options and dedicated to the public domain under CC0
+1.0 by their author. Encrypted samples use the password `test1234`.
+
+Copied unchanged: bzip2.alz, bzip2_dlz.alz, deflate_empty.alz, deflate_pure.alz,
+dir_tree.alz, enc_deflate.alz, enc_store.alz, low.alz, normal.alz, split_store.alz with
+split_store.a00 and split_store.a01, store_empty.alz, store_old.alz, zip20.alz.
+
+The expected (path, length, CRC-32) of the members in tests/fixtures.rs come from the
+same project's tests. Every member also carries its own CRC-32, which baler checks.

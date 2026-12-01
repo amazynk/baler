@@ -1,0 +1,17 @@
+7z fixtures for the coder tests (tests/coders.rs).
+
+Made for baler with 7-Zip 26.00 from synthetic data (text, instruction-like words with
+x86/ARM/ARM64/PowerPC branch patterns, noise, a 70000-byte zero run, an empty file), one
+coder chain per archive: copy (-m0=Copy), deflate, deflate64, bzip2, ppmd, lzma (-m0=...),
+delta (-mf=Delta:4), bcj, arm, armt, arm64, ppc, sparc, ia64, riscv, bcj2, swap2, swap4
+(-mf=...), each with LZMA2 behind the filter.
+
+Unmodified copies of libarchive test files (https://github.com/libarchive/libarchive,
+commit 8bb3bbdc7b117a1e22086a2260f2087aafa90687, libarchive/test/*.uu, uudecoded),
+BSD-2-Clause, Copyright (c) Tim Kientzle and the libarchive contributors:
+  7zip_zstd.7z (test_read_format_7zip_zstd.7z: 7-Zip ZS Zstandard coder, four blocks)
+  7zip_ppmd_bcj.7z, 7zip_deflate.7z, 7zip_bzip2.7z (test_read_format_7zip_*.7z)
+
+expected.tsv lists archive, file, size and CRC-32 of the bytes `7z x` extracts; 7-Zip has
+no Zstandard coder, so 7zip_zstd.7z's packed streams were decoded with `zstd -d` and split
+by the listed sizes (each matches the archive's stored CRC).

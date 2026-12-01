@@ -1,0 +1,18 @@
+Made for baler by crates/formats/disk/tests/make-fixtures.sh: hfsx.img is written by
+crates/formats/disk/tests/hfsx_make.py (no tool here can fill an HFS+ volume without
+mounting it) from a small generated tree, plus decmpfs-compressed files (zlib inline and
+in the resource fork, LZVN stored and literal-only, LZFSE stored block), a file with a
+resource fork and a big.bin whose second extent is in the extents-overflow B-tree.
+`fsck.hfsplus -fn` finds it clean; 7-Zip extracts the same files (it has no decmpfs
+LZFSE support and shows the resource fork as `withfork.txt:rsrc`). Stored gzip-compressed.
+
+dirlinks.img is the same volume made with `hfsx_make.py --dirlinks`: a directory inode
+(`dir_<id>` in `.HFS+ Private Directory Data\r`, holding a file) and two directory hard
+links to it, as macOS writes them (link chain in the links' BSD owner/group IDs, the
+inode's link count and `com.apple.system.hfs.firstlink` attribute, the private
+directory's mode and flags, child-link flags and folder counts on the ancestors).
+`fsck.hfsplus -fn` (fsck_hfs 540.1) finds it clean. dirlinks_loop.img (`--loop`) adds a
+third link inside the linked directory to itself, a cycle HFS+ forbids (fsck reports
+"Loop in directory hierarchy"), for readers to survive. 7-Zip lists the links as empty
+files and the inode folder under its private name; baler shows the folder at its first
+link and symlinks at the others.

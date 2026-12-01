@@ -1,0 +1,19 @@
+[package]
+name = "baler-format-stuffit"
+description = "Classic Mac archive reading for baler: StuffIt (1.5-4.x and 5) and PackIt"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+baler-format-legacy = { path = "../legacy" }
+compcol = { workspace = true, features = ["arsenic", "lzah"] }
+
+[dev-dependencies]
+baler-format-legacy = { path = "../legacy" }
+crc32fast.workspace = true
+
+[lints]
+workspace = true

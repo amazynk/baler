@@ -1,0 +1,36 @@
+All fixtures here were generated for baler; they contain no third-party content except
+license.cab inside test.msi (see below).
+
+test.msi (30 KB) - built with Wine 10.0's msidb.exe and cabarc.exe (msi.dll writes the
+compound file and string pool):
+
+  * gen/idt/*.idt are the table definitions (Directory, Component, File, Media, Property).
+  * The source files were made with (in a directory `files/`):
+      printf 'Hello from baler MSI test.\n' > readme_txt
+      : > empty_dat
+      python3 -c "import random; random.seed(7); w=['alpha','beta','gamma','delta','installer','cabinet','stream','table']; open('app_exe','w').write(' '.join(random.choice(w) for _ in range(9000)))"
+      python3 -c "open('notes_md','wb').write(bytes(range(256))*40)"
+      printf 'GIF89a-not-really' > Binary.logo
+  * Cabinets:
+      wine cabarc.exe -m mszip n data.cab app_exe readme_txt empty_dat
+      wine cabarc.exe -m none n plain.cab notes_md
+      license.cab = crates/formats/cab/tests/fixtures/license_lzx21.cab (LZX:21; from
+      unarc-rs's test suite, MIT OR Apache-2.0, see THIRD-PARTY-NOTICES.md)
+  * Database:
+      wine msidb.exe -d test.msi -c -f gen/idt -i Directory.idt Component.idt File.idt Media.idt Property.idt
+      wine msidb.exe -d test.msi -a data.cab -a plain.cab -a license.cab -a Binary.logo
+    Media row 4 names the external cabinet ext.cab for File ext_bin.
+
+ext.cab (85 bytes) - that external cabinet, built with Wine 10.0's cabarc.exe:
+      printf 'EXT!\n' > ext_bin
+      wine cabarc.exe -m mszip n ext.cab ext_bin
+    cabextract 1.11 lists and extracts it. Tests copy it beside test.msi (as EXT.CAB, to
+    check the case-insensitive lookup).
+
+raw_v3.cfb, raw_v4.cfb - generic compound files (512- and 4096-byte sectors, mini stream,
+nested storages, control-character names) written by gen/mkcfb.py:
+      python3 gen/mkcfb.py raw_v3.cfb 3
+      python3 gen/mkcfb.py raw_v4.cfb 4
+
+All three were cross-checked with 7-Zip 26.02 (`7z l -slt`, `7z x`/`7z e -tCompound`): stream
+names, sizes and bytes match baler's raw stream view.

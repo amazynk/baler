@@ -1,0 +1,20 @@
+Made for baler by crates/formats/disk/tests/make-fixtures.sh with qemu-img from the MBR
+and GPT fixtures of crates/formats/disk: fixed.vhd and dynamic.vhd (MBR disk),
+dynamic.vhdx (GPT disk, 1 MiB blocks). qemu-img cannot create differencing disks for
+these formats, so crates/formats/disk/tests/vhd_diff_make.py writes them: child.vhd (a
+differencing VHD over dynamic.vhd with W2ru/W2ku/MacX locators, changing the sector of
+the first `hello world`), grandchild.vhd (over child.vhd, changing the first `deep
+file`) and child.vhdx (a differencing VHDX over dynamic.vhdx with a parent locator, one
+partially present block with a sector bitmap and one fully present block). Stored
+gzip-compressed. 7-Zip 26.02 opens each child with its parent (`Parent = child.vhd ->
+dynamic.vhd`) and extracts the same partitions as baler.
+
+log.vhdx is dynamic.vhdx with an unreplayed log written by
+crates/formats/disk/tests/vhdx_log_make.py (nothing here leaves one: qemu-img replays and
+empties logs): a stale entry, an active sequence of three entries (a data descriptor
+rewriting the first `hello world` sector, a zero descriptor clearing a sector of big.bin,
+a data descriptor growing the file) and an entry with a foreign log GUID. qemu-img
+refuses to read it read-only ("contains a log that needs to be replayed"); after
+`qemu-img check -r all` on a copy, `qemu-img convert -O raw` gives exactly the disk baler
+reads (the original GPT disk with those two changes). 7-Zip 26.02 opens it with the error
+"non-empty LOG was not replayed" (it does not replay logs).

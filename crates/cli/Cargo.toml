@@ -1,0 +1,130 @@
+[package]
+name = "baler-cli"
+description = "baler: the fast, safe, everything archiver"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "baler"
+path = "src/main.rs"
+
+# Windows only: the same program linked as a windowed (GUI-subsystem) executable, so
+# double-clicking it shows no console. Releases ship it as `baler.exe` beside the console
+# build renamed `baler.com`, which a command prompt picks first for `baler`
+# (docs/packaging.md). Not built otherwise: every build of the GUI links for minutes.
+[[bin]]
+name = "baler-windowed"
+path = "src/bin/windowed.rs"
+required-features = ["windowed"]
+
+[features]
+default = ["gui"]
+# The desktop GUI (`baler --gui`). Without it, baler is the command-line tool alone.
+gui = ["dep:baler-gui"]
+windowed = ["gui"]
+
+[dependencies]
+anyhow.workspace = true
+baler-core.workspace = true
+baler-cpu.workspace = true
+baler-engine.workspace = true
+baler-gui = { path = "../gui", optional = true }
+clap.workspace = true
+indicatif.workspace = true
+rayon.workspace = true
+tempfile.workspace = true
+
+[dev-dependencies]
+tar.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+baler-mount.workspace = true
+
+[lints]
+workspace = true
+
+# Linux packages (one `baler` binary: command line and GUI). Built by release.yml after
+# `cargo build --release -p baler-cli` and packaging/icons/build-icons.py:
+#   cargo deb -p baler-cli --no-build [--target T]
+#   cargo generate-rpm -p crates/cli [--target T]
+# Asset sources are relative to this crate; `target/release/` is resolved to the real
+# target directory. Keep the file list in sync with packaging/linux/stage.sh.
+[package.metadata.deb]
+name = "baler"
+maintainer = "Amazynk <help@amazynk.com>"
+copyright = "baler contributors"
+license-file = ["../../LICENSE", "0"]
+extended-description = """\
+baler opens, extracts and creates archives in every common format and many old ones \
+(zip, 7z, RAR, tar.gz/zst/xz/bz2, cpio, cab, WIM, LHA, StuffIt, ...). One `baler` \
+program is both the command-line tool and the desktop app (`baler --gui`), with \
+file-manager context menus."""
+section = "utils"
+priority = "optional"
+depends = "$auto"
+recommends = "libfontconfig1, libxkbcommon0, libwayland-client0, libx11-xcb1, libxkbcommon-x11-0, libxcursor1, libxrandr2, libxi6, libvulkan1 | libegl1"
+suggests = "python3-nautilus"
+assets = [
+    ["target/release/baler", "usr/bin/", "755"],
+    # The self-extractor stub for `baler c --sfx` (release.yml builds it: `--profile sfx`).
+    ["target/release/baler-sfx", "usr/bin/", "755"],
+    ["../../packaging/linux/com.amazynk.Baler.desktop", "usr/share/applications/", "644"],
+    ["../../packaging/linux/com.amazynk.Baler.metainfo.xml", "usr/share/metainfo/", "644"],
+    ["../../packaging/linux/com.amazynk.Baler.mime.xml", "usr/share/mime/packages/com.amazynk.Baler.xml", "644"],
+    ["../../packaging/icons/baler.svg", "usr/share/icons/hicolor/scalable/apps/com.amazynk.Baler.svg", "644"],
+    ["../../packaging/build/icons/hicolor/16x16/apps/com.amazynk.Baler.png", "usr/share/icons/hicolor/16x16/apps/", "644"],
+    ["../../packaging/build/icons/hicolor/24x24/apps/com.amazynk.Baler.png", "usr/share/icons/hicolor/24x24/apps/", "644"],
+    ["../../packaging/build/icons/hicolor/32x32/apps/com.amazynk.Baler.png", "usr/share/icons/hicolor/32x32/apps/", "644"],
+    ["../../packaging/build/icons/hicolor/48x48/apps/com.amazynk.Baler.png", "usr/share/icons/hicolor/48x48/apps/", "644"],
+    ["../../packaging/build/icons/hicolor/64x64/apps/com.amazynk.Baler.png", "usr/share/icons/hicolor/64x64/apps/", "644"],
+    ["../../packaging/build/icons/hicolor/128x128/apps/com.amazynk.Baler.png", "usr/share/icons/hicolor/128x128/apps/", "644"],
+    ["../../packaging/build/icons/hicolor/256x256/apps/com.amazynk.Baler.png", "usr/share/icons/hicolor/256x256/apps/", "644"],
+    ["../../packaging/build/icons/hicolor/512x512/apps/com.amazynk.Baler.png", "usr/share/icons/hicolor/512x512/apps/", "644"],
+    ["../../packaging/linux/context-menus/dolphin/com.amazynk.Baler.extract.desktop", "usr/share/kio/servicemenus/", "644"],
+    ["../../packaging/linux/context-menus/dolphin/com.amazynk.Baler.compress.desktop", "usr/share/kio/servicemenus/", "644"],
+    ["../../packaging/linux/context-menus/nautilus/baler-nautilus.py", "usr/share/nautilus-python/extensions/", "644"],
+    ["../../packaging/linux/context-menus/nautilus/scripts/*", "usr/share/doc/baler/nautilus-scripts/", "755"],
+    ["../../packaging/linux/context-menus/thunar/uca.xml", "usr/share/doc/baler/thunar-uca.xml", "644"],
+    ["../../THIRD-PARTY-NOTICES.md", "usr/share/doc/baler/", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "baler"
+summary = "Fast, safe archiver for every format"
+url = "https://github.com/amazynk/baler"
+license = "GPL-3.0-or-later"
+assets = [
+    { source = "target/release/baler", dest = "/usr/bin/baler", mode = "755" },
+    { source = "target/release/baler-sfx", dest = "/usr/bin/baler-sfx", mode = "755" },
+    { source = "../../packaging/linux/com.amazynk.Baler.desktop", dest = "/usr/share/applications/com.amazynk.Baler.desktop", mode = "644" },
+    { source = "../../packaging/linux/com.amazynk.Baler.metainfo.xml", dest = "/usr/share/metainfo/com.amazynk.Baler.metainfo.xml", mode = "644" },
+    { source = "../../packaging/linux/com.amazynk.Baler.mime.xml", dest = "/usr/share/mime/packages/com.amazynk.Baler.xml", mode = "644" },
+    { source = "../../packaging/icons/baler.svg", dest = "/usr/share/icons/hicolor/scalable/apps/com.amazynk.Baler.svg", mode = "644" },
+    { source = "../../packaging/build/icons/hicolor/16x16/apps/com.amazynk.Baler.png", dest = "/usr/share/icons/hicolor/16x16/apps/com.amazynk.Baler.png", mode = "644" },
+    { source = "../../packaging/build/icons/hicolor/24x24/apps/com.amazynk.Baler.png", dest = "/usr/share/icons/hicolor/24x24/apps/com.amazynk.Baler.png", mode = "644" },
+    { source = "../../packaging/build/icons/hicolor/32x32/apps/com.amazynk.Baler.png", dest = "/usr/share/icons/hicolor/32x32/apps/com.amazynk.Baler.png", mode = "644" },
+    { source = "../../packaging/build/icons/hicolor/48x48/apps/com.amazynk.Baler.png", dest = "/usr/share/icons/hicolor/48x48/apps/com.amazynk.Baler.png", mode = "644" },
+    { source = "../../packaging/build/icons/hicolor/64x64/apps/com.amazynk.Baler.png", dest = "/usr/share/icons/hicolor/64x64/apps/com.amazynk.Baler.png", mode = "644" },
+    { source = "../../packaging/build/icons/hicolor/128x128/apps/com.amazynk.Baler.png", dest = "/usr/share/icons/hicolor/128x128/apps/com.amazynk.Baler.png", mode = "644" },
+    { source = "../../packaging/build/icons/hicolor/256x256/apps/com.amazynk.Baler.png", dest = "/usr/share/icons/hicolor/256x256/apps/com.amazynk.Baler.png", mode = "644" },
+    { source = "../../packaging/build/icons/hicolor/512x512/apps/com.amazynk.Baler.png", dest = "/usr/share/icons/hicolor/512x512/apps/com.amazynk.Baler.png", mode = "644" },
+    { source = "../../packaging/linux/context-menus/dolphin/com.amazynk.Baler.extract.desktop", dest = "/usr/share/kio/servicemenus/com.amazynk.Baler.extract.desktop", mode = "644" },
+    { source = "../../packaging/linux/context-menus/dolphin/com.amazynk.Baler.compress.desktop", dest = "/usr/share/kio/servicemenus/com.amazynk.Baler.compress.desktop", mode = "644" },
+    { source = "../../packaging/linux/context-menus/nautilus/baler-nautilus.py", dest = "/usr/share/nautilus-python/extensions/baler-nautilus.py", mode = "644" },
+    { source = "../../packaging/linux/context-menus/nautilus/scripts/*", dest = "/usr/share/doc/baler/nautilus-scripts/", mode = "755", doc = true },
+    { source = "../../packaging/linux/context-menus/thunar/uca.xml", dest = "/usr/share/doc/baler/thunar-uca.xml", mode = "644", doc = true },
+    { source = "../../THIRD-PARTY-NOTICES.md", dest = "/usr/share/doc/baler/THIRD-PARTY-NOTICES.md", mode = "644", doc = true },
+    { source = "../../LICENSE", dest = "/usr/share/licenses/baler/LICENSE", mode = "644", doc = true },
+]
+
+[package.metadata.generate-rpm.recommends]
+fontconfig = "*"
+libxkbcommon = "*"
+libwayland-client = "*"

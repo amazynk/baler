@@ -1,0 +1,17 @@
+[package]
+name = "baler-codec-deflate"
+description = "Parallel raw DEFLATE for baler (shared by gzip and zip)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+crc32fast.workspace = true
+
+[dev-dependencies]
+flate2.workspace = true
+
+[lints]
+workspace = true

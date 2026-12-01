@@ -1,0 +1,18 @@
+[package]
+name = "baler-format-legacy"
+description = "Shared plumbing for baler's legacy archive readers (bit readers, Huffman tables, CRCs, member indexes)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+compcol.workspace = true
+crc32fast.workspace = true
+
+[dev-dependencies]
+bzip2.workspace = true
+
+[lints]
+workspace = true

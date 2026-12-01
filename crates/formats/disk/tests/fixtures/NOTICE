@@ -1,0 +1,8 @@
+Made for baler by crates/formats/disk/tests/make-fixtures.sh (which regenerates every
+disk-image fixture in crates/formats/*/tests/fixtures); stored gzip-compressed.
+
+- mbr.img: sfdisk; FAT12 primary, an unknown (type DA) partition, and an extended
+  partition with two logical FAT12 partitions (mkfs.fat + mtools).
+- gpt.img: sgdisk; a FAT12 partition named EFI and an ext2 one named linux (mke2fs -d).
+- apm.img: parted `mklabel mac` with one partition holding the HFSX fixture.
+Cross-checked with 7-Zip (opening the partitions it extracts as files).

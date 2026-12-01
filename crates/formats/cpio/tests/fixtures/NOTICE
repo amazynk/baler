@@ -1,0 +1,4 @@
+Made for baler: `newc|crc|odc|bin.cpio` with GNU cpio 2.15 (`cpio -o -H <format>`) from a
+tree with a symlink, a hard link and a directory; `binbe.cpio` is `bin.cpio` with its
+header words byte-swapped (a big-endian binary cpio). `rpm-*.rpm` with rpmbuild
+(`_binary_payload` w9.gzdio, w6.xzdio, w3.zstdio) from a tiny noarch spec.

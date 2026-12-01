@@ -1,0 +1,29 @@
+[package]
+name = "baler-format-disk"
+description = "Disk images for baler: detection, partition tables (MBR, GPT, APM) and the file systems inside"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+baler-format-legacy = { path = "../legacy" }
+baler-format-volume = { path = "../volume" }
+baler-format-apfs = { path = "../apfs" }
+baler-format-dmg = { path = "../dmg" }
+baler-format-ext = { path = "../ext" }
+baler-format-fat = { path = "../fat" }
+baler-format-hfs = { path = "../hfs" }
+baler-format-iso = { path = "../iso" }
+baler-format-ntfs = { path = "../ntfs" }
+baler-format-squashfs = { path = "../squashfs" }
+baler-format-udf = { path = "../udf" }
+baler-format-vhd = { path = "../vhd" }
+baler-format-vdisk = { path = "../vdisk" }
+
+[dev-dependencies]
+flate2.workspace = true
+
+[lints]
+workspace = true

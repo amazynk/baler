@@ -1,0 +1,9 @@
+Directory	Directory_Parent	DefaultDir
+s72	S72	l255
+Directory	Directory
+TARGETDIR		SourceDir
+ProgramFilesFolder	TARGETDIR	.
+INSTALLDIR	ProgramFilesFolder	MYAPP~1|My App
+DOCS	INSTALLDIR	docs:srcdocs
+SAMEDIR	DOCS	.
+EMPTYDIR	INSTALLDIR	Empty

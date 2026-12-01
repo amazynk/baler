@@ -1,0 +1,14 @@
+Made for baler by crates/formats/disk/tests/make-fixtures.sh with qemu-img and qemu-io
+(QEMU 11.0.3) from the MBR and GPT fixtures of crates/formats/disk:
+
+- plain.qcow2 (QCOW2 v3) and v2.qcow2 (QCOW2 v2) of the MBR disk; zlib.qcow2 and
+  zstd.qcow2, the GPT disk with every cluster compressed (4 KiB clusters).
+- dynamic.vdi, the MBR disk as a dynamic VirtualBox image.
+- sparse.vmdk (monolithicSparse) of the MBR disk; stream.vmdk (streamOptimized) and
+  split.vmdk with split-s001.vmdk (twoGbMaxExtentSparse: a descriptor and one sparse
+  extent) of the GPT disk.
+- child.qcow2 (backing file plain.qcow2) and snap.vmdk (parent sparse.vmdk), each
+  rewriting the sector of the first `hello world` to start with `hello child`.
+
+Stored gzip-compressed. qemu-img convert -O raw gives the original disks back (the
+children with their changed sector), as baler reads them.

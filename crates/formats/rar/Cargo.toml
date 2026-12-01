@@ -1,0 +1,18 @@
+[package]
+name = "baler-format-rar"
+description = "rar reading (RAR 1.3 through 7) for baler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+crc32fast.workspace = true
+rars.workspace = true
+
+[dev-dependencies]
+rayon.workspace = true
+
+[lints]
+workspace = true

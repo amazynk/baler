@@ -1,0 +1,2 @@
+# Product names that are not code, for `doc_markdown` (".." keeps the defaults).
+doc-valid-idents = ["VMware", "VirtualBox", "ALZip", ".."]

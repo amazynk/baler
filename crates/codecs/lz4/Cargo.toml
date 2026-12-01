@@ -1,0 +1,15 @@
+[package]
+name = "baler-codec-lz4"
+description = "lz4 frame codec for baler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+lz4_flex.workspace = true
+twox-hash.workspace = true
+
+[lints]
+workspace = true

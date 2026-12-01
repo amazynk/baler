@@ -1,0 +1,30 @@
+Made for baler by crates/formats/disk/tests/make-fixtures.sh: apfs.img is written by
+crates/formats/disk/tests/apfs_make.py (there is no mkfs.apfs or apfs-fuse here) from the
+small generated tree the other fixtures hold, following Apple's "Apple File System
+Reference". It is one container with three volumes: "Data" (case- and
+normalization-insensitive, hashed directory records), "Plain" (case-sensitive, plain
+records) and "Locked" (flagged encrypted). Each readable volume adds a hard link with
+sibling records, a sparse file (an extent without blocks), an embedded and a streamed
+extended attribute, and decmpfs files (zlib inline and in the resource fork, LZVN and
+LZFSE stored). The file-system trees are virtual B-trees with an index root over several
+leaves. Only generated data; stored gzip-compressed.
+
+7-Zip 26.02 lists all three volumes (as Volume1-3; it ignores the encryption flag) and
+extracts the same bytes as baler, except where it cannot: LZFSE decmpfs (unsupported
+method), the sparse file (it treats a block-less extent as the end of data), the
+`../../hello.txt` symlink (refused as unsafe), and it reports a data error on
+compressed_rsrc.txt while extracting the same bytes (as for the HFS+ fixture).
+
+Directory-record hashes follow the reference (NFD, UTF-32, CRC-32C, complemented, low 22
+bits), with full case folding on the case-insensitive volume as Apple's implementation
+does; the reader recomputes them and the tests expect no mismatch.
+
+apfs_snap.img (`apfs_make.py ... ci+snap`) is one case-insensitive volume with the same
+tree and one snapshot, "before update", taken at transaction 3: a snapshot metadata tree
+(`APFS_TYPE_SNAP_METADATA` and `APFS_TYPE_SNAP_NAME` records) pointing at a copy of the
+volume superblock, whose file-system tree reuses the live tree's virtual root ID, so the
+object map holds two versions of it (transactions 3 and 5) and the snapshot must be read
+at its own transaction. The snapshot holds an older hello.txt, a file deleted since and a
+directory. 7-Zip 26.02 refuses to open containers whose object map holds several versions
+of an object (as any container with snapshots does), so this image is checked against
+what the generator wrote; a variant with distinct IDs opens in 7-Zip with the live tree.

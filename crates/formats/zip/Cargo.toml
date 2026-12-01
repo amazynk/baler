@@ -1,0 +1,27 @@
+[package]
+name = "baler-format-zip"
+description = "zip container support for baler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+aes.workspace = true
+baler-codec-deflate.workspace = true
+baler-codec-zstd.workspace = true
+baler-core.workspace = true
+crc32fast.workspace = true
+getrandom.workspace = true
+hmac.workspace = true
+pbkdf2.workspace = true
+rayon.workspace = true
+sha1.workspace = true
+zeroize.workspace = true
+zip.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

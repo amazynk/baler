@@ -1,0 +1,18 @@
+[package]
+name = "baler-format-ntfs"
+description = "NTFS reading for baler: MFT, sparse and LZNT1-compressed data, alternate streams, links"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+baler-format-legacy = { path = "../legacy" }
+baler-format-volume = { path = "../volume" }
+
+[dev-dependencies]
+flate2.workspace = true
+
+[lints]
+workspace = true

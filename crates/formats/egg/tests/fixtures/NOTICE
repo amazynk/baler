@@ -1,0 +1,11 @@
+EGG samples from the unegg project (github.com/alkegi/unegg, tests/data), made by real
+ALZip builds (posix.egg by its Android app) and dedicated to the public domain under CC0
+1.0 by their author. Encrypted samples use the password `test1234`.
+
+Copied unchanged: azo.egg, azo_pe.egg, bzip2_big.egg, deflate5.egg, empty_noblock.egg,
+enc_aes128.egg, enc_aes256.egg, enc_aes256_bzip2.egg, enc_lea_bzip2.egg, enc_zip20.egg,
+enc_zip20_bzip2.egg, lea128.egg, lzma5.egg, mixed_store_deflate5.egg, optimal5.egg,
+posix.egg, solid.egg, split_store.vol1.egg to split_store.vol3.egg, store5.egg.
+
+The expected (path, length, CRC-32) in tests/fixtures.rs come from the same project's
+tests. Every block also carries its own CRC-32, which baler checks.

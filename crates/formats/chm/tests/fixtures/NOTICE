@@ -1,0 +1,6 @@
+doc.chm is the compiled help file of the wxWidgets 2.8 help sample (samples/help/doc.chm in
+the wxWidgets 2.8 source tree), unchanged. wxWidgets is distributed under the wxWindows
+Library Licence 3.1, which permits redistribution; it is included only as test data.
+
+doc.chm.manifest lists every member as 7-Zip 26.02 extracts it (`7z x doc.chm`; `7z t`
+reports no errors): CRC-32, size and path. baler must extract exactly these.

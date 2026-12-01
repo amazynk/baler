@@ -1,0 +1,24 @@
+From unarc-rs's test suite, https://github.com/mkrueger/unarc-rs
+(crates/unarc-rs/tests/ace, unmodified). License: MIT OR Apache-2.0, Copyright (c) Mike
+Krüger. They hold the project's 11357-byte Apache-2.0 LICENSE file (ACE 1.0 and 2.0).
+
+filters.ace was written for baler by make_filters.py (in this directory; no WinAce is
+available): ACE 2.0 blocked members switching through every mode (EXE rel32 and rel16,
+DELTA, SOUND 8/16/32A/32B, PIC with one and three planes) and a solid member. The script
+drives acefile's own decoders (https://github.com/droe/acefile, BSD-2-Clause) to choose
+the symbols and checks that acefile decodes the archive to the CRC-32s in the test:
+
+    python3 -I make_filters.py /path/to/acefile.py
+
+The ACE 2.0 code was also checked against acefile on acefile-testdata's
+winappdbg-winappdbg_v1.6_plain.ace (5.6 MB, solid, EXE and DELTA ranges; not shipped):
+all 247 members match (see the ignored test external_sample_matches_reference).
+
+multi.ace, multi.c00 and multi.c01 were written for baler by make_volumes.py (in this
+directory) from filters.ace: a three-volume set whose first member is cut across all three
+volumes (each piece behind a copy of its header flagged continued-from-previous /
+continued-in-next) with the solid member in the last volume, laid out as acefile reads
+multi-volume sets. No ACE writer or reference reader was run on them; the test checks that
+the joined set reads exactly as filters.ace does.
+
+    python3 -I make_volumes.py filters.ace multi 3

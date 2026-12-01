@@ -1,0 +1,5 @@
+#!/bin/sh
+# Nautilus script (fallback when nautilus-python is unavailable). Install by copying to
+# ~/.local/share/nautilus/scripts/ and chmod +x; it appears under right-click > Scripts.
+# Nautilus passes the selected local files as arguments. Create one .7z next to the selection.
+exec baler --gui --compress 7z "$@"

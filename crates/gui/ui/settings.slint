@@ -1,0 +1,889 @@
+// The settings window: five tabs (General, Archives, Appearance, Advanced, About).
+
+import { Theme } from "theme.slint";
+import { Icon, Icons } from "icons.slint";
+import { AppIcon } from "appicon.slint";
+import { Switch, Segmented, Group, OptionRow, Focus, ScrollIndicator, IconButton, LinkButton } from "widgets.slint";
+import { App, Prefs } from "state.slint";
+import { MoveArea, Lights, WindowControls } from "titlebar.slint";
+
+// One accent colour to pick: a dot, ringed when it is the one in use.
+component Swatch inherits Rectangle {
+    in property <int> accent;
+    in property <string> label;
+    in property <color> dot;
+    property <bool> sel: Theme.accent == accent;
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    border-width: sel ? 2px : 0;
+    border-color: Theme.faint;
+    accessible-role: radio-button;
+    accessible-label: label;
+    accessible-checkable: true;
+    accessible-checked: sel;
+    accessible-action-default => { Prefs.accent-picked(accent); }
+    Rectangle {
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: root.dot;
+        if root.sel: Icon {
+            commands: Icons.check;
+            size: 11px;
+            weight: 3.2;
+            stroke: #FFFFFF;
+        }
+    }
+    TouchArea {
+        clicked => { Prefs.accent-picked(root.accent); }
+    }
+    Focus {
+        radius: 15px;
+        activate => { Prefs.accent-picked(root.accent); }
+    }
+}
+
+component ToggleRow inherits OptionRow {
+    in property <bool> checked;
+    callback toggled(bool);
+    Switch {
+        y: (parent.height - self.height) / 2;
+        label: root.title;
+        checked: root.checked;
+        toggled(v) => { root.toggled(v); }
+    }
+}
+
+// A miniature window preview card for one surface colour palette.
+component PaletteCard inherits Rectangle {
+    in property <int> id;
+    in property <string> label;
+    in property <color> light-bg;
+    in property <color> light-side;
+    in property <color> light-line;
+    in property <color> dark-bg;
+    in property <color> dark-side;
+    in property <color> dark-line;
+    property <bool> sel: Theme.color-theme == id;
+    property <color> preview-bg: Theme.dark ? dark-bg : light-bg;
+    property <color> preview-side: Theme.dark ? dark-side : light-side;
+    property <color> preview-line: Theme.dark ? dark-line : light-line;
+    horizontal-stretch: 1;
+    height: 68px;
+    border-radius: 8px;
+    border-width: sel ? 2px : 1px;
+    border-color: sel ? Theme.focus-ring : Theme.border;
+    background: sel ? Theme.accent-soft : touch.has-hover ? Theme.fill : transparent;
+    accessible-role: radio-button;
+    accessible-label: label;
+    accessible-checkable: true;
+    accessible-checked: sel;
+    accessible-action-default => { Prefs.color-theme-picked(id); }
+    animate background { duration: Theme.anim; }
+    touch := TouchArea {
+        clicked => { Prefs.color-theme-picked(root.id); }
+    }
+    Focus {
+        radius: 8px;
+        activate => { Prefs.color-theme-picked(root.id); }
+    }
+    VerticalLayout {
+        padding: 6px;
+        spacing: 5px;
+        Rectangle {
+            vertical-stretch: 1;
+            border-radius: 4px;
+            background: root.preview-bg;
+            border-width: 1px;
+            border-color: root.preview-line;
+            clip: true;
+            // Miniature sidebar strip.
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: parent.width * 0.34;
+                height: parent.height;
+                background: root.preview-side;
+            }
+            Rectangle {
+                x: parent.width * 0.34;
+                y: 0;
+                width: 1px;
+                height: parent.height;
+                background: root.preview-line;
+            }
+            // Miniature selected row bar using the current accent.
+            Rectangle {
+                x: parent.width * 0.42;
+                y: parent.height * 0.36;
+                width: parent.width * 0.48;
+                height: 6px;
+                border-radius: 3px;
+                background: Theme.accent-color;
+            }
+            Rectangle {
+                x: parent.width * 0.42;
+                y: parent.height * 0.64;
+                width: parent.width * 0.34;
+                height: 4px;
+                border-radius: 2px;
+                background: root.preview-line;
+            }
+        }
+        Text {
+            text: root.label;
+            font-size: 11.5px;
+            font-weight: root.sel ? 600 : 400;
+            color: root.sel ? Theme.text : Theme.muted;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+component Appearance inherits VerticalLayout {
+    spacing: 8px;
+    alignment: start;
+    Group {
+        OptionRow {
+            first: true;
+            title: @tr("Theme");
+            note: @tr("Follow system switches between light and dark with your OS, including scheduled night mode.");
+            Segmented {
+                y: (parent.height - self.height) / 2;
+                horizontal-stretch: 0;
+                label: @tr("Theme");
+                options: [@tr("Follow system"), @tr("Light"), @tr("Dark")];
+                current: Theme.mode;
+                picked(i) => { App.theme-picked(i); }
+            }
+        }
+        Rectangle {
+            height: palette-box.preferred-height;
+            Rectangle {
+                x: 14px;
+                y: 0;
+                width: parent.width - 28px;
+                height: 1px;
+                background: Theme.border;
+            }
+            palette-box := VerticalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                padding-top: 11px;
+                padding-bottom: 12px;
+                spacing: 8px;
+                VerticalLayout {
+                    spacing: 2px;
+                    Text {
+                        text: @tr("Colour palette");
+                        color: Theme.text;
+                        font-weight: 500;
+                    }
+                    Text {
+                        text: @tr("Each palette has paired light and dark looks.");
+                        font-size: 12px;
+                        color: Theme.muted;
+                        wrap: word-wrap;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    PaletteCard {
+                        id: 0; label: @tr("Default");
+                        light-bg: #FFFFFF; light-side: #F3F3F5; light-line: #D2D2D7;
+                        dark-bg: #1C1C1F; dark-side: #252528; dark-line: #3E3E44;
+                    }
+                    PaletteCard {
+                        id: 1; label: @tr("Midnight");
+                        light-bg: #F8FAFD; light-side: #EDF2F8; light-line: #BFCEE2;
+                        dark-bg: #0F141E; dark-side: #161D2B; dark-line: #33415C;
+                    }
+                    PaletteCard {
+                        id: 2; label: @tr("Nord");
+                        light-bg: #F4F6FA; light-side: #E8ECF4; light-line: #BAC5D8;
+                        dark-bg: #242933; dark-side: #2E3440; dark-line: #505B70;
+                    }
+                    PaletteCard {
+                        id: 3; label: @tr("Warm");
+                        light-bg: #FBF7F0; light-side: #F2EBE0; light-line: #CCBFA9;
+                        dark-bg: #1E1A17; dark-side: #27221E; dark-line: #4D433B;
+                    }
+                    PaletteCard {
+                        id: 4; label: @tr("Forest");
+                        light-bg: #F6FAF7; light-side: #EBF2ED; light-line: #B9CEBF;
+                        dark-bg: #141C18; dark-side: #1B2520; dark-line: #3B4F45;
+                    }
+                    PaletteCard {
+                        id: 5; label: @tr("Rosé");
+                        light-bg: #FAF4ED; light-side: #F2E9E1; light-line: #CCB9AC;
+                        dark-bg: #191724; dark-side: #1F1D2E; dark-line: #443F63;
+                    }
+                }
+            }
+        }
+        OptionRow {
+            title: @tr("Accent colour");
+            note: @tr("Buttons, selection and progress.");
+            HorizontalLayout {
+                spacing: 4px;
+                Swatch { y: (parent.height - self.height) / 2; accent: 0; label: @tr("Indigo"); dot: #3D5AE0; }
+                Swatch { y: (parent.height - self.height) / 2; accent: 1; label: @tr("Green"); dot: #2A7A43; }
+                Swatch { y: (parent.height - self.height) / 2; accent: 2; label: @tr("Teal"); dot: #0F766E; }
+                Swatch { y: (parent.height - self.height) / 2; accent: 3; label: @tr("Amber"); dot: #A64B00; }
+                Swatch { y: (parent.height - self.height) / 2; accent: 4; label: @tr("Rose"); dot: #C0265D; }
+                Swatch { y: (parent.height - self.height) / 2; accent: 5; label: @tr("Violet"); dot: #6D28D9; }
+            }
+        }
+        OptionRow {
+            title: @tr("Zoom");
+            note: Theme.mac ? @tr("Whole app scale. Also ⌘+ / ⌘- and ⌘0 to reset.") : @tr("Whole app scale. Also Ctrl + / Ctrl - and Ctrl 0 to reset.");
+            HorizontalLayout {
+                spacing: 8px;
+                if Prefs.zoom != 100: LinkButton {
+                    y: (parent.height - self.height) / 2;
+                    text: @tr("Reset");
+                    clicked => { Prefs.zoom-changed(100); }
+                }
+                Rectangle {
+                    y: (parent.height - self.height) / 2;
+                    height: Theme.control;
+                    width: 112px;
+                    border-radius: Theme.radius;
+                    background: Theme.fill;
+                    HorizontalLayout {
+                        IconButton {
+                            icon: Icons.minimise;
+                            icon-size: 12px;
+                            weight: 2;
+                            label: @tr("Zoom out");
+                            enabled: Prefs.zoom > 70;
+                            clicked => { Prefs.zoom-changed(Prefs.zoom - 10); }
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: Prefs.zoom + "%";
+                            color: Theme.text;
+                            font-weight: 500;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        IconButton {
+                            icon: Icons.plus;
+                            icon-size: 12px;
+                            weight: 2;
+                            label: @tr("Zoom in");
+                            enabled: Prefs.zoom < 200;
+                            clicked => { Prefs.zoom-changed(Prefs.zoom + 10); }
+                        }
+                    }
+                }
+            }
+        }
+        OptionRow {
+            title: @tr("List density");
+            note: @tr("Compact also shows packed size and ratio.");
+            Segmented {
+                y: (parent.height - self.height) / 2;
+                horizontal-stretch: 0;
+                label: @tr("List density");
+                options: [@tr("Comfortable"), @tr("Compact")];
+                current: Theme.compact ? 1 : 0;
+                picked(i) => { App.density-picked(i == 1); }
+            }
+        }
+    }
+    Rectangle { height: 6px; }
+    Group {
+        ToggleRow {
+            first: true;
+            title: @tr("Open archives in tabs");
+            note: @tr("Off: each archive gets its own window.");
+            checked: Prefs.tabs;
+            toggled(v) => { Prefs.tabs-toggled(v); }
+        }
+        ToggleRow {
+            title: @tr("Animations");
+            note: @tr("Short transitions; turned off automatically when the system asks for reduced motion.");
+            checked: Theme.animations;
+            toggled(v) => { Prefs.animations-toggled(v); }
+        }
+        ToggleRow {
+            title: @tr("Notify when long jobs finish");
+            note: @tr("Only for jobs over 10 seconds while Baler is in the background.");
+            checked: Prefs.notify;
+            toggled(v) => { Prefs.notify-toggled(v); }
+        }
+    }
+}
+
+// A compact dropdown selector for the UI language, with a mouse-wheel scrollable list.
+component LanguagePicker inherits VerticalLayout {
+    in-out property <bool> open: false;
+    property <string> current-name: Prefs.language >= 0 && Prefs.language < Prefs.languages.length
+        ? Prefs.languages[Prefs.language]
+        : "";
+    width: 220px;
+    spacing: 4px;
+    // Trigger button showing the active language.
+    btn := Rectangle {
+        height: Theme.control;
+        border-radius: Theme.radius;
+        background: btouch.pressed ? Theme.fill-press : btouch.has-hover ? Theme.fill-hover : Theme.fill;
+        border-width: root.open ? 1px : 0px;
+        border-color: Theme.focus-ring;
+        animate background { duration: Theme.anim; }
+        accessible-role: combobox;
+        accessible-label: @tr("Language");
+        accessible-value: root.current-name;
+        accessible-expandable: true;
+        accessible-expanded: root.open;
+        accessible-action-default => { root.open = !root.open; }
+        btouch := TouchArea {
+            clicked => { root.open = !root.open; }
+        }
+        Focus {
+            radius: Theme.radius;
+            activate => { root.open = !root.open; }
+        }
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 8px;
+            spacing: 6px;
+            Text {
+                text: root.current-name;
+                color: Theme.text;
+                font-weight: 500;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+            Icon {
+                y: (parent.height - self.height) / 2;
+                commands: root.open ? "M6 15l6-6 6 6" : Icons.down;
+                size: 12px;
+                weight: 2.2;
+                stroke: Theme.muted;
+            }
+        }
+    }
+    // Scrollable option list when expanded.
+    if root.open: Rectangle {
+        property <length> row-h: 28px;
+        height: min(Prefs.languages.length, 6) * row-h + 8px;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.surface2;
+        clip: true;
+        lang-flick := Flickable {
+            x: 4px;
+            y: 4px;
+            width: parent.width - 14px;
+            height: parent.height - 8px;
+            content-width: self.width;
+            content-height: Prefs.languages.length * row-h;
+            VerticalLayout {
+                width: parent.width;
+                for name[i] in Prefs.languages: Rectangle {
+                    height: row-h;
+                    border-radius: 5px;
+                    background: i == Prefs.language ? Theme.selected : ltouch.has-hover ? Theme.fill : transparent;
+                    accessible-role: radio-button;
+                    accessible-label: name;
+                    accessible-checkable: true;
+                    accessible-checked: i == Prefs.language;
+                    accessible-action-default => {
+                        Prefs.language-picked(i);
+                        root.open = false;
+                    }
+                    ltouch := TouchArea {
+                        clicked => {
+                            Prefs.language-picked(i);
+                            root.open = false;
+                        }
+                    }
+                    Focus {
+                        radius: 5px;
+                        activate => {
+                            Prefs.language-picked(i);
+                            root.open = false;
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-left: 9px;
+                        padding-right: 8px;
+                        Text {
+                            text: name;
+                            font-weight: i == Prefs.language ? 500 : 400;
+                            color: Theme.text;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                        if i == Prefs.language: Icon {
+                            y: (parent.height - self.height) / 2;
+                            commands: Icons.check;
+                            size: 12px;
+                            weight: 2.5;
+                            stroke: Theme.text;
+                        }
+                    }
+                }
+            }
+        }
+        ScrollIndicator {
+            x: parent.width - self.width - 1px;
+            y: 4px;
+            height: parent.height - 8px;
+            viewport-height: lang-flick.content-height;
+            visible-height: lang-flick.height;
+            viewport-y <=> lang-flick.content-y;
+        }
+    }
+}
+
+component General inherits VerticalLayout {
+    spacing: 8px;
+    alignment: start;
+    Group {
+        OptionRow {
+            first: true;
+            title: @tr("Language");
+            note: @tr("Follows the system unless you pick one. Takes effect at once.");
+            LanguagePicker { }
+        }
+    }
+    Rectangle { height: 6px; }
+    Group {
+        ToggleRow {
+            first: true;
+            title: @tr("Offer to send crash reports");
+            note: @tr("After a crash, Baler offers the report it saved on this computer, to copy into an issue. Nothing is ever sent by itself.");
+            checked: Prefs.crash-offer;
+            toggled(v) => { Prefs.crash-offer-toggled(v); }
+        }
+    }
+    if !Prefs.keychain-available: Text {
+        text: @tr("No system keychain was found, so passwords can't be remembered.");
+        font-size: 12px;
+        color: Theme.muted;
+        wrap: word-wrap;
+    }
+}
+
+component Advanced inherits VerticalLayout {
+    spacing: 8px;
+    alignment: start;
+    Group {
+        OptionRow {
+            first: true;
+            title: @tr("Renderer");
+            note: @tr("Automatic draws with the GPU and switches to software drawing when the GPU can't be used (no driver, virtual machines, remote desktop). Takes effect the next time Baler starts.");
+            Segmented {
+                y: (parent.height - self.height) / 2;
+                horizontal-stretch: 0;
+                label: @tr("Renderer");
+                options: [@tr("Automatic"), @tr("GPU"), @tr("Software")];
+                current: Prefs.renderer;
+                picked(i) => { Prefs.renderer-picked(i); }
+            }
+        }
+    }
+    if Prefs.renderer-active != "": Text {
+        text: Prefs.renderer-active;
+        font-size: 12px;
+        color: Theme.muted;
+        wrap: word-wrap;
+    }
+    Rectangle { height: 6px; }
+    Group {
+        ToggleRow {
+            first: true;
+            title: @tr("Show Mac metadata files");
+            note: @tr("The __MACOSX folder and the ._ files that macOS adds to archives. They hold file attributes, not content: extracting puts them back on the files on a Mac and leaves them out elsewhere.");
+            checked: Prefs.mac-metadata;
+            toggled(v) => { Prefs.mac-metadata-toggled(v); }
+        }
+    }
+}
+
+component Archives inherits VerticalLayout {
+    spacing: 8px;
+    alignment: start;
+    Group {
+        OptionRow {
+            first: true;
+            title: @tr("Default goal");
+            note: @tr("Which format recommendation New archive picks first.");
+            Segmented {
+                y: (parent.height - self.height) / 2;
+                horizontal-stretch: 0;
+                label: @tr("Default goal");
+                options: [@tr("Balanced"), @tr("Fastest"), @tr("Opens anywhere"), @tr("Smallest")];
+                current: Prefs.default-goal;
+                picked(i) => { Prefs.default-goal-picked(i); }
+            }
+        }
+        ToggleRow {
+            title: @tr("Test after creating");
+            note: @tr("Reads each new archive back and checks every file by default.");
+            checked: Prefs.test-after-create;
+            toggled(v) => { Prefs.test-after-create-toggled(v); }
+        }
+    }
+    Rectangle { height: 6px; }
+    Group {
+        ToggleRow {
+            first: true;
+            title: @tr("Open folder after extracting");
+            note: @tr("Shows the extracted files in your file manager when extraction finishes.");
+            checked: Prefs.open-after-extract;
+            toggled(v) => { Prefs.open-after-extract-toggled(v); }
+        }
+        ToggleRow {
+            title: @tr("Confirm before deleting");
+            note: @tr("Asks before removing entries from an archive.");
+            checked: Prefs.confirm-delete;
+            toggled(v) => { Prefs.confirm-delete-toggled(v); }
+        }
+    }
+}
+
+// A compact link button in the About hero card (website or Discord).
+component AboutLink inherits Rectangle {
+    in property <string> label;
+    in property <string> icon-path;
+    in property <bool> is-discord;
+    callback clicked();
+    height: Theme.control;
+    width: row.preferred-width;
+    border-radius: 6px;
+    background: touch.pressed ? Theme.fill-press : touch.has-hover ? Theme.fill : transparent;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { root.clicked(); }
+    animate background { duration: Theme.anim; }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    Focus {
+        radius: 6px;
+        activate => { root.clicked(); }
+    }
+    row := HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 10px;
+        spacing: 6px;
+        if root.is-discord: Image {
+            y: (parent.height - self.height) / 2;
+            source: @image-url("icons/discord.svg");
+            colorize: Theme.discord;
+            width: 15px;
+            height: 15px;
+            accessible-role: none;
+        }
+        if !root.is-discord: Icon {
+            y: (parent.height - self.height) / 2;
+            commands: root.icon-path;
+            size: 14px;
+            weight: 2;
+            stroke: Theme.accent-text;
+        }
+        Text {
+            text: root.label;
+            font-weight: 500;
+            color: root.is-discord ? Theme.discord : Theme.accent-text;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// Another Amazynk app: full-colour icon, platforms, tagline, and link out to its page.
+component AppRow inherits Rectangle {
+    in property <bool> first;
+    in property <image> icon;
+    in property <string> name;
+    in property <string> platforms;
+    in property <string> description;
+    callback clicked();
+    min-height: 60px;
+    background: touch.pressed ? Theme.fill-press : touch.has-hover ? Theme.fill : transparent;
+    accessible-role: button;
+    accessible-label: @tr("Get {}", root.name);
+    accessible-description: root.description;
+    accessible-action-default => { root.clicked(); }
+    animate background { duration: Theme.anim; }
+    if !root.first: Rectangle {
+        x: 14px;
+        y: 0;
+        width: parent.width - 28px;
+        height: 1px;
+        background: Theme.border;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    Focus {
+        radius: 6px;
+        activate => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 12px;
+        Image {
+            y: (parent.height - self.height) / 2;
+            source: root.icon;
+            width: 34px;
+            height: 34px;
+            accessible-role: none;
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: root.name;
+                    font-weight: 600;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.platforms;
+                    font-size: 11.5px;
+                    color: Theme.muted;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+            }
+            Text {
+                text: root.description;
+                font-size: 12px;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+        }
+        Icon {
+            y: (parent.height - self.height) / 2;
+            commands: Icons.external;
+            size: 14px;
+            weight: 2;
+            stroke: Theme.muted;
+        }
+    }
+}
+
+component About inherits VerticalLayout {
+    spacing: 14px;
+    alignment: start;
+    Rectangle {
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: @linear-gradient(105deg, Theme.accent-soft, Theme.surface2);
+        HorizontalLayout {
+            padding: 16px;
+            spacing: 14px;
+            AppIcon {
+                y: (parent.height - self.height) / 2;
+                size: 56px;
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 3px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    Text {
+                        text: "Baler";
+                        font-size: 20px;
+                        font-weight: 700;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                    }
+                    if Prefs.version != "": Text {
+                        text: @tr("Version {}", Prefs.version);
+                        font-size: 12px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+                }
+                Text {
+                    text: @tr("A fast, safe archive manager for everyone. Your files stay on your device.");
+                    font-size: 13px;
+                    color: Theme.text2;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    padding-top: 4px;
+                    spacing: 4px;
+                    alignment: start;
+                    AboutLink {
+                        label: "Amazynk!";
+                        icon-path: Icons.external;
+                        clicked => { App.open-website(); }
+                    }
+                    AboutLink {
+                        label: @tr("Discord");
+                        is-discord: true;
+                        clicked => { App.open-discord(); }
+                    }
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: 6px;
+        Text {
+            text: @tr("More from Amazynk");
+            font-weight: 600;
+            color: Theme.text;
+        }
+        Group {
+            AppRow {
+                first: true;
+                name: "Zynk";
+                platforms: "macOS · Windows · Linux · iPhone · Android";
+                description: @tr("Sends files straight between your devices, at any size, end-to-end encrypted.");
+                icon: @image-url("icons/apps/zynk.png");
+                clicked => { App.open-app("zynk"); }
+            }
+            AppRow {
+                name: "Pagebara";
+                platforms: "macOS · Windows · Linux";
+                description: @tr("A fast PDF viewer and editor for everyone. Your documents stay on your device.");
+                icon: @image-url("icons/apps/pagebara.png");
+                clicked => { App.open-app("pagebara"); }
+            }
+            AppRow {
+                name: "Specular";
+                platforms: "macOS · Windows · Linux";
+                description: @tr("A fast viewer for photos, camera RAW, HDR, video and audio.");
+                icon: @image-url("icons/apps/specular.png");
+                clicked => { App.open-app("specular"); }
+            }
+            if Prefs.dozed-offered: AppRow {
+                name: "Dozed";
+                platforms: "Linux";
+                description: @tr("Freezes the Linux desktop apps you are not looking at, so they stop waking the CPU.");
+                icon: @image-url("icons/apps/dozed.png");
+                clicked => { App.open-app("dozed"); }
+            }
+        }
+    }
+    Text {
+        text: @tr("Free software under the GNU General Public License, version 3 or later (GPL-3.0-or-later).");
+        font-size: 12px;
+        color: Theme.muted;
+        wrap: word-wrap;
+    }
+}
+
+export component SettingsView inherits Rectangle {
+    background: Theme.surface;
+    // The sections by their number: 0 General, 2 Archives, 1 Appearance, 6 Advanced, 7 About.
+    property <int> tab: Prefs.section == 7 ? 4 : Prefs.section == 6 ? 3 : Prefs.section == 1 ? 2 : Prefs.section == 2 ? 1 : 0;
+    VerticalLayout {
+        // Compact window title bar: centered title level with the traffic lights on macOS,
+        // icon + title on the left with window buttons on the right elsewhere.
+        Rectangle {
+            height: Theme.mac ? 34px : 38px;
+            MoveArea { }
+            if Theme.mac && !App.system-buttons: Lights { }
+            if Theme.mac: Text {
+                text: @tr("Settings");
+                font-size: 13px;
+                font-weight: 600;
+                color: Theme.text;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            if !Theme.mac: HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 144px;
+                spacing: 8px;
+                alignment: start;
+                AppIcon {
+                    y: (parent.height - self.height) / 2;
+                    size: 18px;
+                }
+                Text {
+                    text: @tr("Settings");
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                }
+            }
+            if !Theme.mac: WindowControls { }
+        }
+        // Dedicated tab bar below the window bar; scrolls horizontally only if zoomed narrower than the tabs.
+        Rectangle {
+            height: 44px;
+            background: Theme.surface;
+            tabs-flick := Flickable {
+                width: parent.width;
+                height: parent.height - 1px;
+                content-width: max(self.width, tabs-seg.preferred-width + 32px);
+                content-height: self.height;
+                tabs-seg := Segmented {
+                    x: (parent.content-width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    width: self.preferred-width;
+                    label: @tr("Settings");
+                    options: [@tr("General"), @tr("Archives"), @tr("Appearance"), @tr("Advanced"), @tr("About")];
+                    current: root.tab;
+                    picked(i) => { Prefs.section = i == 4 ? 7 : i == 3 ? 6 : i == 2 ? 1 : i == 1 ? 2 : 0; }
+                }
+            }
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: Theme.border;
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            // Scrolls when the window is too short for a section.
+            page-view := Flickable {
+                content-height: max(self.height, page.preferred-height);
+                page := VerticalLayout {
+                    width: parent.width;
+                    padding-left: 28px;
+                    padding-right: 28px;
+                    padding-top: 20px;
+                    padding-bottom: 20px;
+                    spacing: 14px;
+                    alignment: start;
+                    if root.tab == 0: General { }
+                    if root.tab == 1: Archives { }
+                    if root.tab == 2: Appearance { }
+                    if root.tab == 3: Advanced { }
+                    if root.tab == 4: About { }
+                    if root.tab != 4 && Prefs.config-path != "": Text {
+                        text: @tr("Saved to {}", Prefs.config-path);
+                        font-size: 11px;
+                        color: Theme.hint;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            ScrollIndicator {
+                x: parent.width - self.width - 2px;
+                y: 6px;
+                height: parent.height - 12px;
+                viewport-height: page-view.content-height;
+                visible-height: page-view.height;
+                viewport-y <=> page-view.content-y;
+            }
+        }
+    }
+}

@@ -1,0 +1,16 @@
+[package]
+name = "baler-format-cpio"
+description = "cpio (newc, crc, odc, binary) and RPM package reading for baler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+
+[dev-dependencies]
+crc32fast.workspace = true
+
+[lints]
+workspace = true

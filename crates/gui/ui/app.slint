@@ -1,0 +1,1063 @@
+// baler's windows: the main window (start, browse and create screens) and
+// the settings window.
+
+import "../fonts/Inter-Regular.ttf";
+import "../fonts/Inter-Medium.ttf";
+import "../fonts/Inter-SemiBold.ttf";
+import "../fonts/Inter-Bold.ttf";
+import "../fonts/JetBrainsMono-Regular.ttf";
+import "../fonts/JetBrainsMono-Medium.ttf";
+
+import { Theme, SurfaceTokens, AccentTokens } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Button, Field, FieldRing, Checkbox, IconButton, Bar, Focus, ScrollIndicator } from "widgets.slint";
+import { App, Browse, Create, Prefs, HashEntry } from "state.slint";
+import { ListView } from "std-widgets.slint";
+import { PageBar } from "titlebar.slint";
+import { BrowseView } from "browse.slint";
+import { CreateView } from "create.slint";
+import { StartView } from "start.slint";
+import { SettingsView } from "settings.slint";
+import { ActionWindow } from "action.slint";
+
+export { Theme, SurfaceTokens, AccentTokens, App, Browse, Create, Prefs, ActionWindow }
+export { EntryRow, Crumb, TreeRow, RecentRow, Span, PreviewLine, Detail, Inspector, Job, TabInfo, GoalCard, FormatRow, FileTypeRow, Command, HashRow, HashEntry, PreviewData } from "state.slint";
+
+// A centred dialog over a dimmed window.
+component Modal inherits Rectangle {
+    in property <string> title;
+    in property <string> body;
+    in property <length> dialog-width: 420px;
+    callback dismissed();
+    background: Theme.scrim;
+    TouchArea { }
+    FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                root.dismissed();
+                return accept;
+            }
+            reject
+        }
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: min(root.dialog-width, root.width - 32px);
+            height: content.preferred-height;
+            border-radius: 12px;
+            background: Theme.raised;
+            border-width: 1px;
+            border-color: Theme.border2;
+            drop-shadow-blur: 40px;
+            drop-shadow-offset-y: 14px;
+            drop-shadow-color: #00000050;
+            accessible-role: groupbox;
+            accessible-label: root.title;
+            content := VerticalLayout {
+                padding: 20px;
+                spacing: 12px;
+                Text {
+                    text: root.title;
+                    font-size: 15px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                    accessible-role: text;
+                }
+                if root.body != "": Text {
+                    text: root.body;
+                    font-size: 13px;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+                @children
+            }
+        }
+    }
+}
+
+// The checksums of one entry: its name, then one line per algorithm.
+component SumsBlock inherits VerticalLayout {
+    in property <HashEntry> entry;
+    spacing: 4px;
+    HorizontalLayout {
+        spacing: 8px;
+        Text {
+            text: root.entry.name;
+            font-weight: 600;
+            font-size: 13px;
+            color: Theme.text;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        Text {
+            text: root.entry.path;
+            font-size: 12px;
+            color: Theme.muted;
+            overflow: elide;
+            horizontal-stretch: 1;
+            horizontal-alignment: right;
+        }
+    }
+    if root.entry.note != "": Text {
+        text: root.entry.note;
+        font-size: 12px;
+        color: Theme.bad;
+        wrap: word-wrap;
+    }
+    for row in root.entry.rows: HorizontalLayout {
+        spacing: 10px;
+        Text {
+            width: 64px;
+            text: row.label;
+            font-size: 12px;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+        TextInput {
+            text: row.value;
+            read-only: true;
+            single-line: true;
+            font-family: Theme.mono-font;
+            font-size: 11.5px;
+            color: row.state == 2 ? Theme.bad : Theme.text;
+            selection-background-color: Theme.accent-soft;
+            selection-foreground-color: Theme.accent-text;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+            accessible-label: row.label;
+        }
+        if row.state != 0: Text {
+            text: row.state == 1 ? @tr("matches stored CRC") : @tr("differs from stored CRC");
+            font-size: 12px;
+            font-weight: 500;
+            color: row.state == 1 ? Theme.ok : Theme.bad;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    in property <bool> native-frame: false;
+    in-out property <bool> show-more-options;
+    in property <string> window-title: "Baler";
+    title: window-title;
+    no-frame: !native-frame;
+    resize-border-width: native-frame ? 0 : 6px;
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    min-width: 680px;
+    min-height: 440px;
+    background: Theme.bg;
+    default-font-family: Theme.ui-font;
+    default-font-size: 13px;
+    accessible-role: none;
+
+    public function focus-search() { browse.focus-search(); }
+    public function focus-list() { browse.focus-list(); }
+
+    // The Mac's menu bar at the top of the screen, where every app keeps its commands.
+    // Elsewhere it is not shown (baler has no menu row), and only its shortcuts apply.
+    MenuBar {
+        visible: Theme.mac && App.system-buttons;
+        Menu {
+            title: @tr("File");
+            MenuItem {
+                title: @tr("Open…");
+                shortcut: @keys(Control + O);
+                activated => { App.open-dialog(); }
+            }
+            Menu {
+                title: @tr("Open Recent");
+                if App.recent.length == 0: MenuItem {
+                    title: @tr("No Recent Archives");
+                    enabled: false;
+                }
+                for item[i] in App.recent: MenuItem {
+                    title: item.name;
+                    activated => { App.open-recent(i); }
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("New Archive…");
+                shortcut: @keys(Control + N);
+                activated => { App.new-archive(); }
+            }
+            MenuItem {
+                title: @tr("New Archive from Folders…");
+                activated => { App.new-archive-folders(); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: App.screen == 1 ? @tr("Close Archive") : @tr("Close Window");
+                shortcut: @keys(Control + W);
+                activated => {
+                    if App.screen == 1 { App.close-archive(); } else { App.close(); }
+                }
+            }
+            if App.screen == 1: MenuItem {
+                title: @tr("Close Window");
+                shortcut: @keys(Control + Shift + W);
+                activated => { App.close(); }
+            }
+            // Relocated into the macOS Application menu by `macos_menu::polish`.
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("About Baler");
+                activated => { App.open-about(); }
+            }
+            MenuItem {
+                title: @tr("Settings…");
+                shortcut: @keys(Control + Comma);
+                activated => { App.open-settings(); }
+            }
+        }
+        Menu {
+            title: @tr("Edit");
+            MenuItem {
+                title: @tr("Copy");
+                enabled: App.screen == 1;
+                activated => { Browse.copy-selected(); }
+            }
+            MenuItem {
+                title: @tr("Select All");
+                enabled: App.screen == 1;
+                activated => { Browse.select-all(); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Rename…");
+                enabled: App.screen == 1 && Browse.editable;
+                activated => { Browse.rename-current(); }
+            }
+            MenuItem {
+                title: @tr("Delete");
+                enabled: App.screen == 1 && Browse.editable;
+                activated => { Browse.delete-selected(); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Find…");
+                enabled: App.screen == 1;
+                shortcut: @keys(Control + F);
+                activated => { browse.focus-search(); }
+            }
+        }
+        Menu {
+            title: @tr("Archive");
+            MenuItem {
+                title: @tr("Extract Here");
+                enabled: App.screen == 1;
+                activated => { Browse.extract(); }
+            }
+            MenuItem {
+                title: @tr("Extract To…");
+                enabled: App.screen == 1;
+                activated => { Browse.extract-to(); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Add Files…");
+                enabled: App.screen == 1 && Browse.editable;
+                activated => { Browse.add(); }
+            }
+            MenuItem {
+                title: @tr("Add Folders…");
+                enabled: App.screen == 1 && Browse.editable;
+                activated => { Browse.add-folders(); }
+            }
+            MenuItem {
+                title: @tr("Test Archive");
+                enabled: App.screen == 1;
+                activated => { Browse.test(); }
+            }
+            MenuItem {
+                title: @tr("Checksums…");
+                enabled: App.screen == 1;
+                shortcut: @keys(Control + Shift + H);
+                activated => { Browse.checksums(); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Send Archive with Zynk…");
+                enabled: App.screen == 1;
+                activated => { Browse.send-with-zynk(); }
+            }
+            MenuItem {
+                title: @tr("Share Link with Zynk…");
+                enabled: App.screen == 1;
+                activated => { Browse.share-with-zynk(); }
+            }
+        }
+        Menu {
+            title: @tr("View");
+            MenuItem {
+                title: @tr("Show Preview");
+                enabled: App.screen == 1;
+                checkable: true;
+                checked: Browse.preview-open;
+                shortcut: @keys(F3);
+                activated => {
+                    Browse.preview-open = !Browse.preview-open;
+                    Browse.preview-toggled(Browse.preview-open);
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Comfortable Rows");
+                checkable: true;
+                checked: !Theme.compact;
+                activated => { App.density-picked(false); }
+            }
+            MenuItem {
+                title: @tr("Compact Rows");
+                checkable: true;
+                checked: Theme.compact;
+                activated => { App.density-picked(true); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Follow System Theme");
+                checkable: true;
+                checked: Theme.mode == 0;
+                activated => { App.theme-picked(0); }
+            }
+            MenuItem {
+                title: @tr("Light Theme");
+                checkable: true;
+                checked: Theme.mode == 1;
+                activated => { App.theme-picked(1); }
+            }
+            MenuItem {
+                title: @tr("Dark Theme");
+                checkable: true;
+                checked: Theme.mode == 2;
+                activated => { App.theme-picked(2); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Zoom In");
+                shortcut: @keys(Control + "+");
+                activated => { App.zoom-in(); }
+            }
+            MenuItem {
+                title: @tr("Zoom Out");
+                shortcut: @keys(Control + "-");
+                activated => { App.zoom-out(); }
+            }
+            MenuItem {
+                title: @tr("Actual Size");
+                shortcut: @keys(Control + "0");
+                activated => { App.zoom-reset(); }
+            }
+        }
+        Menu {
+            title: @tr("Window");
+            MenuItem {
+                title: @tr("Minimize");
+                shortcut: Theme.mac ? @keys(Control + M) : @keys();
+                activated => { App.minimize(); }
+            }
+            MenuItem {
+                title: @tr("Zoom");
+                activated => { App.toggle-maximize(); }
+            }
+        }
+        Menu {
+            title: @tr("Help");
+            MenuItem {
+                title: @tr("Supported File Types…");
+                activated => { App.open-formats(); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Join the Amazynk! Community on Discord");
+                activated => { App.open-discord(); }
+            }
+            MenuItem {
+                title: "amazynk.com";
+                activated => { App.open-website(); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Get {}", "Zynk");
+                activated => { App.open-app("zynk"); }
+            }
+            MenuItem {
+                title: @tr("Get {}", "Pagebara");
+                activated => { App.open-app("pagebara"); }
+            }
+            MenuItem {
+                title: @tr("Get {}", "Specular");
+                activated => { App.open-app("specular"); }
+            }
+            if Prefs.dozed-offered: MenuItem {
+                title: @tr("Get {}", "Dozed");
+                activated => { App.open-app("dozed"); }
+            }
+        }
+    }
+
+    keys := FocusScope {
+        capture-key-pressed(e) => {
+            if (e.modifiers.control || e.modifiers.meta) && !e.modifiers.alt {
+                if (e.text == "k" || e.text == "K" || e.text == "f" || e.text == "F") && App.screen == 1 { browse.focus-search(); return accept; }
+                if e.text == "o" || e.text == "O" { App.open-dialog(); return accept; }
+                if e.text == "n" || e.text == "N" { App.new-archive(); return accept; }
+                if e.text == "," { App.open-settings(); return accept; }
+                if e.text == "+" || e.text == "=" { App.zoom-in(); return accept; }
+                if e.text == "-" || e.text == "_" { App.zoom-out(); return accept; }
+                if e.text == "0" { App.zoom-reset(); return accept; }
+                if (e.text == "w" || e.text == "W") {
+                    if App.screen == 1 { App.close-archive(); } else { App.close(); }
+                    return accept;
+                }
+            }
+            if e.text == Key.F3 && App.screen == 1 {
+                Browse.preview-open = !Browse.preview-open;
+                Browse.preview-toggled(Browse.preview-open);
+                return accept;
+            }
+            if e.modifiers.alt && App.screen == 1 {
+                if e.text == Key.LeftArrow { Browse.back(); return accept; }
+                if e.text == Key.RightArrow { Browse.forward(); return accept; }
+            }
+            if e.text == Key.Escape && App.screen == 2 && !App.confirming {
+                Create.cancel();
+                return accept;
+            }
+            reject
+        }
+        Rectangle {
+            // The start screen scrolls when the window is shorter than it is; the browse
+            // screen's columns and the create screen's choices scroll on their own.
+            VerticalLayout {
+                visible: App.screen == 0;
+                PageBar { line: false; }
+                Flickable {
+                    vertical-stretch: 1;
+                    content-height: max(self.height, start-view.preferred-height);
+                    start-view := StartView { height: parent.content-height; }
+                }
+            }
+            browse := BrowseView { visible: App.screen == 1; }
+            CreateView {
+                visible: App.screen == 2;
+                show-more: root.show-more-options;
+            }
+        }
+    }
+
+    // A hairline edge, since the window has no system frame.
+    if !root.native-frame && !App.maximized: Rectangle {
+        border-width: 1px;
+        border-color: Theme.border2;
+    }
+
+    if App.asking-password: Modal {
+        property <bool> reveal;
+        title: @tr("This archive is encrypted");
+        body: @tr("Enter the password for {}.", App.password-for);
+        dismissed => { App.password-cancelled(); }
+        HorizontalLayout {
+            spacing: 6px;
+            password := Field {
+                horizontal-stretch: 1;
+                password: !reveal;
+                placeholder: @tr("Password");
+                init => { self.focus-input(); }
+                accepted(t) => { App.password-entered(t); }
+            }
+            IconButton {
+                y: (parent.height - self.height) / 2;
+                icon: reveal ? Icons.eye-off : Icons.eye;
+                label: reveal ? @tr("Hide the password") : @tr("Show the password");
+                clicked => { reveal = !reveal; }
+            }
+        }
+        if App.password-error != "": Text {
+            text: App.password-error;
+            color: Theme.bad;
+            font-size: 12px;
+            wrap: word-wrap;
+            accessible-role: text;
+        }
+        if App.keychain-available: Checkbox {
+            text: @tr("Remember in the system keychain");
+            checked <=> App.password-remember;
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button { text: @tr("Cancel"); kind: 1; clicked => { App.password-cancelled(); } }
+            Button { text: @tr("Open"); kind: 0; clicked => { App.password-entered(password.text); } }
+        }
+    }
+
+    if App.renaming: Modal {
+        title: @tr("Rename");
+        dismissed => { App.rename-cancelled(); }
+        rename := Field {
+            text <=> App.rename-text;
+            mono: true;
+            placeholder: @tr("New name");
+            init => {
+                self.focus-input();
+                self.select-all();
+            }
+            accepted(t) => { App.rename-accepted(t); }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button { text: @tr("Cancel"); kind: 1; clicked => { App.rename-cancelled(); } }
+            Button { text: @tr("Rename"); kind: 0; clicked => { App.rename-accepted(App.rename-text); } }
+        }
+    }
+
+    if App.picking-new-inputs: Modal {
+        title: @tr("New archive");
+        body: @tr("Choose files or folders to compress, or drop any mix onto the window.");
+        dialog-width: 460px;
+        dismissed => { App.picking-new-inputs = false; }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button {
+                text: @tr("Cancel");
+                kind: 1;
+                clicked => { App.picking-new-inputs = false; }
+            }
+            Button {
+                text: @tr("Choose folders…");
+                icon: Icons.folder;
+                kind: 1;
+                clicked => {
+                    App.picking-new-inputs = false;
+                    App.new-archive-folders();
+                }
+            }
+            Button {
+                text: @tr("Choose files…");
+                icon: Icons.file;
+                kind: 0;
+                clicked => {
+                    App.picking-new-inputs = false;
+                    App.new-archive-files();
+                }
+            }
+        }
+    }
+
+    if App.zynk-offer: Modal {
+        title: App.zynk-offer-share ? @tr("Share a link with Zynk") : @tr("Send archives with Zynk");
+        dialog-width: 460px;
+        dismissed => { App.zynk-offer = false; }
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            Image {
+                y: 2px;
+                source: @image-url("icons/apps/zynk.png");
+                width: 40px;
+                height: 40px;
+                accessible-role: none;
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 8px;
+                Text {
+                    text: @tr("Zynk sends files straight between your devices and contacts, at any size, end-to-end encrypted — or creates a web link anyone can download from.");
+                    font-size: 13px;
+                    color: Theme.text2;
+                    wrap: word-wrap;
+                }
+                if App.zynk-offer-hint != "": Text {
+                    text: App.zynk-offer-hint;
+                    font-size: 12px;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button {
+                text: @tr("Close");
+                kind: 1;
+                clicked => { App.zynk-offer = false; }
+            }
+            Button {
+                text: @tr("Get {}", "Zynk");
+                kind: 0;
+                clicked => {
+                    App.zynk-offer = false;
+                    App.get-zynk();
+                }
+            }
+        }
+    }
+
+    if App.confirming: Modal {
+        title: App.confirm-title;
+        body: App.confirm-body;
+        dismissed => { App.confirm-cancelled(); }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button { text: @tr("Cancel"); kind: 1; clicked => { App.confirm-cancelled(); } }
+            Button { text: App.confirm-action; kind: 0; clicked => { App.confirm-accepted(); } }
+        }
+    }
+
+    if App.editing-comment: Modal {
+        title: @tr("Archive comment");
+        body: App.comment-for;
+        dialog-width: 520px;
+        dismissed => { App.comment-cancelled(); }
+        Rectangle {
+            height: 150px;
+            border-radius: Theme.radius;
+            background: comment.has-focus ? Theme.surface : Theme.fill;
+            border-width: comment.has-focus ? 1px : 0;
+            border-color: Theme.focus-ring;
+            if comment.has-focus: FieldRing { w: parent.width; h: parent.height; }
+            comment := TextInput {
+                x: 12px;
+                y: 10px;
+                width: parent.width - 24px;
+                height: parent.height - 20px;
+                text <=> App.comment-text;
+                single-line: false;
+                wrap: word-wrap;
+                color: Theme.text;
+                font-size: 13px;
+                selection-background-color: Theme.accent-soft;
+                selection-foreground-color: Theme.accent-text;
+                accessible-label: @tr("Archive comment");
+                init => { self.focus(); }
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button { text: @tr("Cancel"); kind: 1; clicked => { App.comment-cancelled(); } }
+            Button { text: @tr("Save comment"); kind: 0; clicked => { App.comment-accepted(App.comment-text); } }
+        }
+    }
+
+    if App.picking-charset: Modal {
+        title: @tr("Name encoding");
+        body: @tr("Old archives store file names without saying how. Pick the encoding that shows them correctly; the archive is opened again with it.");
+        dismissed => { App.charset-cancelled(); }
+        Rectangle {
+            height: 300px;
+            border-radius: Theme.radius;
+            background: Theme.fill;
+            clip: true;
+            ListView {
+                x: 4px;
+                y: 4px;
+                width: parent.width - 8px;
+                height: parent.height - 8px;
+                accessible-role: list;
+                accessible-label: @tr("Name encoding");
+                for name[i] in App.charsets: Rectangle {
+                    height: 28px;
+                    border-radius: 5px;
+                    background: i == App.charset-current ? Theme.selected : ctouch.has-hover ? Theme.fill : transparent;
+                    accessible-role: list-item;
+                    accessible-label: name;
+                    accessible-item-selectable: true;
+                    accessible-item-selected: i == App.charset-current;
+                    accessible-item-index: i;
+                    accessible-action-default => { App.charset-picked(i); }
+                    ctouch := TouchArea {
+                        clicked => { App.charset-picked(i); }
+                    }
+                    Focus {
+                        radius: 4px;
+                        activate => { App.charset-picked(i); }
+                    }
+                    HorizontalLayout {
+                        padding-left: 9px;
+                        padding-right: 9px;
+                        Text {
+                            text: name;
+                            font-weight: i == App.charset-current ? 500 : 400;
+                            color: Theme.text;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            Button { text: @tr("Close"); kind: 1; clicked => { App.charset-cancelled(); } }
+        }
+    }
+
+    if App.sums-open: Modal {
+        title: @tr("Checksums");
+        dialog-width: 680px;
+        dismissed => { App.sums-close(); }
+        if App.sums-running: VerticalLayout {
+            spacing: 6px;
+            Text {
+                text: App.sums-status;
+                font-size: 12px;
+                color: Theme.muted;
+                overflow: elide;
+            }
+            Bar {
+                value: App.sums-progress;
+                accessible-role: progress-indicator;
+                accessible-label: @tr("Checksum progress");
+                accessible-value: round(App.sums-progress * 100) + "%";
+            }
+        }
+        if !App.sums-running && App.sums-status != "": Text {
+            text: App.sums-status;
+            font-size: 12px;
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
+        Rectangle {
+            height: min(max(200px, root.height - 220px), min(460px, list.preferred-height));
+            clip: true;
+            sums-view := Flickable {
+                width: parent.width;
+                height: parent.height;
+                content-width: parent.width;
+                content-height: max(self.height, list.preferred-height);
+                list := VerticalLayout {
+                    width: parent.width - 14px;
+                    spacing: 16px;
+                    padding-right: 4px;
+                    alignment: start;
+                    for e in App.sums: SumsBlock { entry: e; }
+                }
+            }
+            ScrollIndicator {
+                x: parent.width - self.width - 1px;
+                y: 2px;
+                height: parent.height - 4px;
+                viewport-height: sums-view.content-height;
+                visible-height: sums-view.height;
+                viewport-y <=> sums-view.content-y;
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            if App.sums-running: Button { text: @tr("Cancel"); kind: 1; clicked => { App.sums-cancel(); } }
+            Button {
+                text: @tr("Copy all");
+                icon: Icons.copy;
+                kind: 1;
+                enabled: !App.sums-running && App.sums.length > 0;
+                clicked => { App.sums-copy(); }
+            }
+            Button { text: @tr("Close"); kind: 0; clicked => { App.sums-close(); } }
+        }
+    }
+
+    if App.formats-open: Modal {
+        title: @tr("Supported file types");
+        dialog-width: 680px;
+        dismissed => { App.formats-close(); }
+        Text {
+            text: App.formats-summary;
+            font-size: 12px;
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
+        Field {
+            text <=> App.formats-query;
+            placeholder: @tr("Filter by extension or format…");
+            init => { self.focus-input(); }
+            edited(q) => {
+                formats-view.content-y = 0px;
+                App.formats-filter(q);
+            }
+        }
+        Rectangle {
+            height: min(440px, max(200px, root.height - 250px));
+            border-radius: Theme.radius;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            clip: true;
+            VerticalLayout {
+                Rectangle {
+                    height: 30px;
+                    background: Theme.fill;
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 22px;
+                        spacing: 12px;
+                        Text {
+                            width: 196px;
+                            text: @tr("Extension");
+                            font-size: 11px;
+                            font-weight: 600;
+                            color: Theme.muted;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: @tr("Format");
+                            font-size: 11px;
+                            font-weight: 600;
+                            color: Theme.muted;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            width: 88px;
+                            text: @tr("Support");
+                            font-size: 11px;
+                            font-weight: 600;
+                            color: Theme.muted;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Rectangle {
+                        y: parent.height - 1px;
+                        height: 1px;
+                        background: Theme.border;
+                    }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    clip: true;
+                    formats-view := Flickable {
+                        width: parent.width;
+                        height: parent.height;
+                        content-width: parent.width;
+                        content-height: max(self.height, formats-list.preferred-height);
+                        formats-list := VerticalLayout {
+                            width: parent.width - 12px;
+                            alignment: start;
+                            for row in App.formats: Rectangle {
+                                min-height: 32px;
+                                background: row-touch.has-hover ? Theme.fill : transparent;
+                                row-touch := TouchArea { }
+                                HorizontalLayout {
+                                    padding-left: 12px;
+                                    padding-right: 10px;
+                                    padding-top: 6px;
+                                    padding-bottom: 6px;
+                                    spacing: 12px;
+                                    Text {
+                                        width: 196px;
+                                        text: row.extensions;
+                                        font-family: Theme.mono-font;
+                                        font-size: 11.5px;
+                                        font-weight: 500;
+                                        color: Theme.text;
+                                        vertical-alignment: center;
+                                        wrap: word-wrap;
+                                    }
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        text: row.description;
+                                        font-size: 12.5px;
+                                        color: Theme.text2;
+                                        vertical-alignment: center;
+                                        wrap: word-wrap;
+                                    }
+                                    Text {
+                                        width: 88px;
+                                        text: row.writable ? @tr("Read & write") : @tr("Read only");
+                                        font-size: 11.5px;
+                                        font-weight: row.writable ? 500 : 400;
+                                        color: row.writable ? Theme.ok : Theme.muted;
+                                        horizontal-alignment: right;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                Rectangle {
+                                    y: parent.height - 1px;
+                                    x: 12px;
+                                    width: parent.width - 22px;
+                                    height: 1px;
+                                    background: Theme.border.with-alpha(0.5);
+                                }
+                            }
+                        }
+                    }
+                    if App.formats.length == 0: Text {
+                        text: @tr("No matching file types");
+                        font-size: 13px;
+                        color: Theme.muted;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    ScrollIndicator {
+                        x: parent.width - self.width - 2px;
+                        y: 3px;
+                        height: parent.height - 6px;
+                        viewport-height: formats-view.content-height;
+                        visible-height: formats-view.height;
+                        viewport-y <=> formats-view.content-y;
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            Button { text: @tr("Close"); kind: 0; clicked => { App.formats-close(); } }
+        }
+    }
+
+    if App.crash-pending: Modal {
+        title: @tr("Baler crashed last time");
+        body: @tr("A report was saved on this computer. It holds the version, the system and where Baler stopped, but no file names or archive contents. Nothing is sent: to report the crash, copy it into a new issue.");
+        dialog-width: 560px;
+        dismissed => { App.crash-dismissed(); }
+        // What can be done with the report, beside it; closing the dialog is at the bottom.
+        // Two short rows fit the dialog in every language, where one long row did not.
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            Button {
+                text: App.crash-viewing ? @tr("Hide report") : @tr("View report");
+                kind: 1;
+                clicked => { App.crash-viewing = !App.crash-viewing; }
+            }
+            Button { text: @tr("Copy"); icon: Icons.copy; kind: 1; clicked => { App.crash-copy(); } }
+            Button { text: @tr("Open issue page"); kind: 1; clicked => { App.crash-issue(); } }
+        }
+        if App.crash-viewing: Rectangle {
+            height: 240px;
+            border-radius: Theme.radius;
+            background: Theme.fill;
+            clip: true;
+            report := Flickable {
+                x: 10px;
+                y: 8px;
+                width: parent.width - 20px;
+                height: parent.height - 16px;
+                content-height: report-text.preferred-height;
+                content-width: max(self.width, report-text.preferred-width);
+                report-text := Text {
+                    text: App.crash-report;
+                    font-family: Theme.mono-font;
+                    font-size: 11px;
+                    color: Theme.text2;
+                    accessible-role: text;
+                }
+            }
+        }
+        if App.crash-first: Checkbox {
+            text: @tr("Offer to send crash reports after a crash");
+            checked <=> App.crash-offer;
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button { text: @tr("Delete"); kind: 1; clicked => { App.crash-delete(); } }
+            Button { text: @tr("Close"); kind: 0; clicked => { App.crash-dismissed(); } }
+        }
+    }
+}
+
+export component SettingsWindow inherits Window {
+    in property <bool> native-frame: false;
+    title: @tr("Settings");
+    no-frame: !native-frame;
+    resize-border-width: native-frame ? 0 : 6px;
+    // A settings window, not a second main window: as wide as its widest section needs.
+    preferred-width: 680px;
+    preferred-height: 620px;
+    min-width: 460px;
+    min-height: 360px;
+    background: Theme.bg;
+    default-font-family: Theme.ui-font;
+    default-font-size: 13px;
+    MenuBar {
+        visible: Theme.mac && App.system-buttons;
+        Menu {
+            title: @tr("File");
+            MenuItem {
+                title: @tr("Close Window");
+                shortcut: @keys(Control + W);
+                activated => { App.close(); }
+            }
+            // Relocated into the macOS Application menu by `macos_menu::polish`.
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("About Baler");
+                activated => { App.open-about(); }
+            }
+            MenuItem {
+                title: @tr("Settings…");
+                shortcut: @keys(Control + Comma);
+                activated => { App.open-settings(); }
+            }
+        }
+        Menu {
+            title: @tr("View");
+            MenuItem {
+                title: @tr("Zoom In");
+                shortcut: @keys(Control + "+");
+                activated => { App.zoom-in(); }
+            }
+            MenuItem {
+                title: @tr("Zoom Out");
+                shortcut: @keys(Control + "-");
+                activated => { App.zoom-out(); }
+            }
+            MenuItem {
+                title: @tr("Actual Size");
+                shortcut: @keys(Control + "0");
+                activated => { App.zoom-reset(); }
+            }
+        }
+        Menu {
+            title: @tr("Window");
+            MenuItem {
+                title: @tr("Minimize");
+                shortcut: Theme.mac ? @keys(Control + M) : @keys();
+                activated => { App.minimize(); }
+            }
+            MenuItem {
+                title: @tr("Zoom");
+                activated => { App.toggle-maximize(); }
+            }
+        }
+        Menu {
+            title: @tr("Help");
+            MenuItem {
+                title: @tr("Join the Amazynk! Community on Discord");
+                activated => { App.open-discord(); }
+            }
+            MenuItem {
+                title: "amazynk.com";
+                activated => { App.open-website(); }
+            }
+        }
+    }
+    FocusScope {
+        capture-key-pressed(e) => {
+            if (e.modifiers.control || e.modifiers.meta) && !e.modifiers.alt {
+                if e.text == "+" || e.text == "=" { App.zoom-in(); return accept; }
+                if e.text == "-" || e.text == "_" { App.zoom-out(); return accept; }
+                if e.text == "0" { App.zoom-reset(); return accept; }
+            }
+            reject
+        }
+        key-pressed(e) => {
+            if e.text == Key.Escape || ((e.modifiers.control || e.modifiers.meta) && (e.text == "w" || e.text == "W")) {
+                App.close();
+                return accept;
+            }
+            reject
+        }
+        SettingsView { }
+    }
+}

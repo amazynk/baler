@@ -1,0 +1,12 @@
+- `license_*.cab`, `big_mszip.cab`, `multi.cab`: unarc-rs's test suite,
+  https://github.com/mkrueger/unarc-rs (crates/unarc-rs/tests/cab, unmodified), MIT OR
+  Apache-2.0, Copyright (c) Mike Krüger; see its README there for how each was written.
+- `libarchive-{1,2,3}.cab`: libarchive's test_read_format_cab_{1,2,3}.cab.uu
+  (https://github.com/libarchive/libarchive, master, uudecoded), BSD-2-Clause, Copyright
+  (c) Tim Kientzle and the libarchive contributors. Stored, MSZIP and LZX.
+Expected contents were checked with cabextract 1.11.
+- `span1.cab`, `span2.cab`, `span3.cab`: one cabinet set written for baler by
+  `make_spanned.py` (in this directory; no gcab or lcab is installed): MSZIP and stored
+  folders, a folder continued across all three cabinets with data blocks split between
+  them, reserved CFDATA bytes in the middle cabinet. cabextract 1.11 and 7-Zip 26.02
+  extract the set from span1.cab with the contents and CRCs the script prints.

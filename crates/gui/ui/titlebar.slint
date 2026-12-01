@@ -1,0 +1,361 @@
+// The window's own frame. There is no title row: the top of each screen is one bar that
+// also moves the window. On a Mac the system draws the three window buttons in the top
+// left corner and the screens leave room for them; elsewhere the name is there and the
+// window buttons are at the right end of the bar.
+
+import { Theme } from "theme.slint";
+import { Icon, Icons } from "icons.slint";
+import { AppIcon } from "appicon.slint";
+import { IconButton, Focus, Tip } from "widgets.slint";
+import { App, TabInfo } from "state.slint";
+
+// Empty space that moves the window when it is dragged; a double click zooms it. The
+// move is Slint's own (`WindowMoveArea`): it starts once the pointer has moved a little,
+// and Slint knows the system took the pointer. Starting the move ourselves on the press
+// left the window deaf on Linux: the window manager keeps the button's release, so the
+// press never ended and every later click and hover went to this area.
+export component MoveArea inherits WindowMoveArea {
+    TouchArea {
+        double-clicked => { App.toggle-maximize(); }
+    }
+}
+
+// The Mac's three window buttons, drawn here only where the system does not (the
+// screenshots): the same size and place as the real ones.
+component Light inherits Rectangle {
+    in property <color> fill;
+    width: 14px;
+    height: 14px;
+    border-radius: 7px;
+    background: fill;
+    border-width: 0.5px;
+    border-color: fill.darker(25%);
+}
+
+export component Lights inherits Rectangle {
+    x: 9px;
+    y: 9px;
+    width: 60px;
+    height: 14px;
+    Light { x: 0; fill: #FF5F57; }
+    Light { x: 23px; fill: #FEBC2E; }
+    Light { x: 46px; fill: #28C840; }
+}
+
+// The icon and the name, where the window has no system frame to say them.
+export component Brand inherits Rectangle {
+    in property <bool> clickable;
+    in property <string> label;
+    callback clicked();
+    property <bool> hover;
+    property <bool> down;
+    horizontal-stretch: 0;
+    width: row.preferred-width;
+    height: clickable ? 28px : row.preferred-height;
+    border-radius: Theme.radius;
+    background: !clickable ? transparent : root.down ? Theme.fill-press : root.hover ? Theme.fill : transparent;
+    animate background { duration: Theme.anim; }
+    if clickable: Rectangle {
+        accessible-role: button;
+        accessible-label: root.label;
+        accessible-action-default => { root.clicked(); }
+        TouchArea {
+            clicked => { root.clicked(); }
+            changed has-hover => { root.hover = self.has-hover; }
+            changed pressed => { root.down = self.pressed; }
+        }
+        Focus {
+            radius: root.border-radius;
+            activate => { root.clicked(); }
+        }
+    }
+    if clickable && label != "": Tooltip {
+        Tip { text: root.label; }
+    }
+    row := HorizontalLayout {
+        padding-left: clickable ? 6px : 0px;
+        padding-right: clickable ? 8px : 0px;
+        spacing: 8px;
+        alignment: start;
+        AppIcon {
+            y: (parent.height - self.height) / 2;
+            size: 20px;
+        }
+        Text {
+            text: "Baler";
+            font-weight: 600;
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// Minimise, maximise and close, for the windows baler frames itself.
+component ControlButton inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> closes;
+    callback clicked();
+    width: 44px;
+    height: 32px;
+    background: touch.has-hover ? (closes ? #D93A3A : Theme.fill-hover) : transparent;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { root.clicked(); }
+    Icon {
+        commands: root.icon;
+        size: 12px;
+        weight: 1.6;
+        stroke: touch.has-hover && root.closes ? #FFFFFF : Theme.text2;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    Tooltip {
+        Tip { text: root.label; }
+    }
+}
+
+export component WindowControls inherits HorizontalLayout {
+    alignment: end;
+    ControlButton {
+        y: 0;
+        icon: Icons.minimise;
+        label: @tr("Minimise");
+        clicked => { App.minimize(); }
+    }
+    ControlButton {
+        y: 0;
+        icon: Icons.maximise;
+        label: App.maximized ? @tr("Restore") : @tr("Maximise");
+        clicked => { App.toggle-maximize(); }
+    }
+    ControlButton {
+        y: 0;
+        icon: Icons.close;
+        label: @tr("Close window");
+        closes: true;
+        clicked => { App.close(); }
+    }
+}
+
+component Tab inherits Rectangle {
+    in property <TabInfo> info;
+    callback selected();
+    callback closed();
+    height: Theme.control;
+    min-width: 120px;
+    max-width: 240px;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius;
+    background: info.active ? Theme.selected : touch.has-hover ? Theme.fill : transparent;
+    accessible-role: tab;
+    accessible-label: info.title;
+    accessible-action-default => { root.selected(); }
+    touch := TouchArea {
+        clicked => { root.selected(); }
+    }
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 3px;
+        spacing: 6px;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            commands: Icons.archive;
+            size: 14px;
+            weight: 1.75;
+            stroke: Theme.arc;
+        }
+        Text {
+            text: root.info.title;
+            font-weight: root.info.active ? 500 : 400;
+            color: root.info.active ? Theme.text : Theme.muted;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        IconButton {
+            y: (parent.height - self.height) / 2;
+            width: 22px;
+            height: 22px;
+            border-radius: 5px;
+            icon: Icons.close;
+            icon-size: 10px;
+            weight: 2.4;
+            tint: Theme.muted;
+            label: @tr("Close tab");
+            clicked => { root.closed(); }
+        }
+    }
+}
+
+// The open archives, when they share one window.
+export component TabStrip inherits Rectangle {
+    height: 36px;
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 4px;
+        alignment: start;
+        for tab[i] in App.tabs: Tab {
+            y: (parent.height - self.height) / 2;
+            info: tab;
+            selected => { App.tab-selected(i); }
+            closed => { App.tab-closed(i); }
+        }
+    }
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.border;
+    }
+}
+
+// Amazynk! website link button: always paired next to the Discord button wherever shown.
+export component AmazynkButton inherits Rectangle {
+    in property <bool> show-icon: false;
+    height: Theme.control;
+    width: row.preferred-width;
+    border-radius: Theme.radius;
+    background: touch.pressed ? Theme.fill-press : touch.has-hover ? Theme.fill : transparent;
+    accessible-role: button;
+    accessible-label: "Amazynk! (amazynk.com)";
+    accessible-action-default => { App.open-website(); }
+    animate background { duration: Theme.anim; }
+    touch := TouchArea {
+        clicked => { App.open-website(); }
+    }
+    Focus {
+        radius: root.border-radius;
+        activate => { App.open-website(); }
+    }
+    Tooltip {
+        Tip { text: "amazynk.com"; }
+    }
+    row := HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 5px;
+        alignment: center;
+        Text {
+            text: "Amazynk!";
+            font-size: 12.5px;
+            font-weight: 600;
+            color: Theme.accent-text;
+            vertical-alignment: center;
+        }
+        if root.show-icon: Icon {
+            y: (parent.height - self.height) / 2;
+            commands: Icons.external;
+            size: 11px;
+            weight: 2;
+            stroke: Theme.accent-text;
+        }
+    }
+}
+
+// Discord community button: uses the official Discord mark tinted to the theme.
+export component DiscordButton inherits Rectangle {
+    in property <bool> show-label: false;
+    width: show-label ? row.preferred-width : Theme.control;
+    height: Theme.control;
+    border-radius: Theme.radius;
+    background: touch.pressed ? Theme.fill-press : touch.has-hover ? Theme.fill : transparent;
+    accessible-role: button;
+    accessible-label: @tr("Join the Amazynk! community on Discord");
+    accessible-action-default => { App.open-discord(); }
+    animate background { duration: Theme.anim; }
+    row := HorizontalLayout {
+        padding-left: root.show-label ? 8px : 0px;
+        padding-right: root.show-label ? 9px : 0px;
+        spacing: 6px;
+        alignment: center;
+        Image {
+            y: (parent.height - self.height) / 2;
+            source: @image-url("icons/discord.svg");
+            colorize: Theme.discord;
+            width: 16px;
+            height: 16px;
+            accessible-role: none;
+        }
+        if root.show-label: Text {
+            text: @tr("Discord");
+            font-size: 12.5px;
+            font-weight: 500;
+            color: Theme.discord;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        clicked => { App.open-discord(); }
+    }
+    Focus {
+        radius: root.border-radius;
+        activate => { App.open-discord(); }
+    }
+    Tooltip {
+        Tip { text: @tr("Join the Amazynk! community on Discord"); }
+    }
+}
+
+// Paired Amazynk! + Discord links so both appear together wherever community links are shown.
+export component CommunityLinks inherits HorizontalLayout {
+    in property <bool> show-discord-label: false;
+    in property <bool> show-website-icon: false;
+    horizontal-stretch: 0;
+    spacing: 4px;
+    alignment: center;
+    AmazynkButton {
+        y: (parent.height - self.height) / 2;
+        show-icon: root.show-website-icon;
+    }
+    DiscordButton {
+        y: (parent.height - self.height) / 2;
+        show-label: root.show-discord-label;
+    }
+}
+
+// The top of a screen that has no sidebar: what the screen is, and whatever it puts in
+// the bar.
+export component PageBar inherits Rectangle {
+    in property <string> title;
+    in property <bool> line: true;
+    in property <bool> show-settings: true;
+    height: 52px;
+    MoveArea { }
+    if Theme.mac && !App.system-buttons: Lights { }
+    HorizontalLayout {
+        padding-left: Theme.mac ? 88px : 14px;
+        padding-right: Theme.mac ? 14px : 144px;
+        spacing: 6px;
+        if !Theme.mac: Brand {
+            y: (parent.height - self.height) / 2;
+        }
+        if root.title != "": Text {
+            text: root.title;
+            font-size: 14px;
+            font-weight: 600;
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+        Rectangle { horizontal-stretch: 1; }
+        if root.show-settings: CommunityLinks {
+            y: (parent.height - self.height) / 2;
+            show-discord-label: true;
+            show-website-icon: true;
+        }
+        if root.show-settings: IconButton {
+            y: (parent.height - self.height) / 2;
+            icon: Icons.gear;
+            label: Theme.mac ? @tr("Settings (⌘,)") : @tr("Settings (Ctrl+,)");
+            clicked => { App.open-settings(); }
+        }
+    }
+    @children
+    if !Theme.mac: WindowControls { }
+    if root.line: Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.border;
+    }
+}

@@ -1,0 +1,31 @@
+# winget default-locale manifest (template).
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
+PackageIdentifier: Amazynk.Baler
+PackageVersion: "@VERSION@"
+PackageLocale: en-US
+Publisher: Amazynk
+PublisherUrl: https://amazynk.com
+PublisherSupportUrl: https://amazynk.com/discord
+PackageName: Baler
+PackageUrl: https://amazynk.com/baler
+License: GPL-3.0-or-later
+LicenseUrl: https://github.com/amazynk/baler/blob/main/LICENSE
+ShortDescription: Fast, safe archiver for every format (zip, 7z, RAR, tar, and many more).
+Description: |-
+  baler opens, extracts and creates archives in every common format and many old ones:
+  zip, 7z, RAR, tar with gzip/Zstandard/xz/bzip2, cab, WIM, cpio, LHA, StuffIt and more.
+  One baler program is both the desktop app, with Explorer context menus, and the
+  command-line tool. Written in safe Rust.
+Moniker: baler
+Tags:
+  - archive
+  - archiver
+  - 7z
+  - compression
+  - extract
+  - rar
+  - tar
+  - zip
+ReleaseNotesUrl: https://github.com/amazynk/baler/releases/tag/v@VERSION@
+ManifestType: defaultLocale
+ManifestVersion: 1.9.0

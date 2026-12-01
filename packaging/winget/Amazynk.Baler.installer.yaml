@@ -1,0 +1,25 @@
+# winget installer manifest (template). @VERSION@ and @SHA256@ (of the setup .exe, upper
+# case hex) are filled at release time.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+PackageIdentifier: Amazynk.Baler
+PackageVersion: "@VERSION@"
+MinimumOSVersion: 10.0.17763.0
+InstallerType: nullsoft
+Scope: user
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+InstallerSwitches:
+  Silent: /S
+  SilentWithProgress: /S
+UpgradeBehavior: install
+Commands:
+  - baler
+ReleaseDate: "@DATE@"
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/amazynk/baler/releases/download/v@VERSION@/baler-@VERSION@-windows-x86_64-setup.exe
+    InstallerSha256: "@SHA256@"
+ManifestType: installer
+ManifestVersion: 1.9.0

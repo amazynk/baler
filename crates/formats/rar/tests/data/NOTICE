@@ -1,0 +1,13 @@
+Test archives in rar13/, rar15/, rar20/ and rar29/ (except rar29/gen_*) are unmodified copies of fixtures
+from the `rars` crate 0.10.0 (https://github.com/bitplane/rars, tests/fixtures/),
+licensed under the Apache License, Version 2.0. PASSWORD.RAR is a renamed copy of
+rar13/README_password=password.rar.
+
+Archives in rar5/ were generated for baler with RAR 7.20 from synthetic content;
+exe.rar and solid_exe.rar hold slices of a baler release binary (x86 code for filters).
+expected.tsv lists the contents `unrar` extracts from each archive.
+
+rar29/gen_*.rar were generated for baler from synthetic content with the `rars` 0.10.0
+writer (RAR 2.9 format, unpack version 29): one archive per RARVM standard filter forced on
+(audio, RGB, delta, x86 E8/E9, Itanium), a PPMd member, and a solid archive with automatic
+filter and PPMd/LZ choice. RARLAB's unrar 7.20 tests and extracts all of them.

@@ -1,0 +1,19 @@
+[package]
+name = "baler-mount"
+description = "Mount archives read-only as directories (FUSE, Linux)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+# Linux only: elsewhere the crate is empty (fuser's build script needs libfuse on macOS).
+[target.'cfg(target_os = "linux")'.dependencies]
+baler-core.workspace = true
+baler-engine.workspace = true
+# Pure Rust without its `libfuse` features: mounts through the `fusermount3` helper, and
+# its build script never runs pkg-config (scripts/check-no-c.py checks the features).
+fuser = { version = "0.19.0", default-features = false }
+tempfile.workspace = true
+
+[lints]
+workspace = true

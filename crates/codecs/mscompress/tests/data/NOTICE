@@ -1,0 +1,19 @@
+SZDD and KWAJ fixtures.
+
+sample.txt     the first 30000 bytes of ../../../compress/tests/data/test_C1.raw
+SAMPLE.TX_     `mscompress` (mscompress 0.4) of sample.txt; `msexpand` reads it back
+sample-*.kwj   made for baler with a Python script from SAMPLE.TX_ and sample.txt (no
+               KWAJ writer is installed): KWAJ headers with method 2 around the SZDD LZSS
+               payload (with length, name and extension fields), method 1 (XOR FF), and
+               method 4 (MS-ZIP: 32 KiB blocks, `CK`, raw deflate from Python's zlib with
+               the previous block as preset dictionary; sample-mszip.kwj holds sample.txt
+               three times and ends at the end of input, sample-mszip-end.kwj ends with a
+               zero block length)
+f00.kwj        unmodified from libmspack (https://github.com/kyz/libmspack,
+               libmspack/test/test_files/kwajd), LGPL-2.1, Copyright (c) Stuart Caie:
+               a minimal stored KWAJ file holding the byte FF
+sample-lzh.kwj made for baler by make_lzh.py (in this directory; no KWAJ LZ+Huffman writer
+               is installed): sample.txt as KWAJ method 3 with a length field;
+lzh-nolen.kwj  lzh-nolen.bin as method 3 without a length field, tables in encodings
+               1, 2, 3, 1, 2; both read back identically by libmspack's msexpand (built
+               for the check outside the repository)

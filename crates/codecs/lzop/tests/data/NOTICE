@@ -1,0 +1,8 @@
+lzop fixtures.
+
+Made for baler with lzop 1.04 from ../../../compress/tests/data/test_C1.raw on stdin:
+  test_C1.lzo      `lzop -c`        (LZO1X-1, Adler-32)
+  test_C1-9.lzo    `lzop -9 -c`     (LZO1X-999)
+  test_C1-crc.lzo  `lzop --crc32 -c`
+multipart.lzo   two members written to one output, from binid's fuzz corpus (same author
+                as baler, MIT OR Apache-2.0); multipart.out is `lzop -dc multipart.lzo`.

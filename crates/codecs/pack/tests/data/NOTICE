@@ -1,0 +1,5 @@
+Unix pack fixtures, from the Ancient test corpus (https://github.com/temisu/ancient,
+testing/test_files, unmodified), BSD-2-Clause, Copyright (c) 2017-2026 Teemu Suutari.
+Both decode to ../../../compress/tests/data/test_C1.raw (`gzip -d` agrees for the first).
+  test_C1_pack.z      the 1F 1E Huffman stream
+  test_C1_pack_old.z  the older 1F 1F PDP-11 stream

@@ -1,0 +1,4 @@
+From unarc-rs's test suite, https://github.com/mkrueger/unarc-rs
+(crates/unarc-rs/tests/lzx and tests/dms, unmodified). License: MIT OR Apache-2.0,
+Copyright (c) Mike Krüger. See the READMEs there for how they were written and checked
+(unlzx 1.1, unar 1.10, xDMS 1.3.2).

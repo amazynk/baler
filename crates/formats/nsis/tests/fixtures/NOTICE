@@ -1,0 +1,87 @@
+NSIS installer fixtures for baler-format-nsis
+=============================================
+
+Each fixture is a complete installer as written by makensis: the NSIS exe stub (exehead)
+followed by the compressed data, kept exactly as built. The stub is part of NSIS, licensed
+per NSIS's COPYING: zlib/libpng licence, except its bzip2 module (bzip2 licence) and LZMA
+module (Common Public License 1.0, with a linking exception). The stub is included only as
+test data; the payload files below were written for these tests.
+
+Tools (official releases, run under wine 10.0 on Linux):
+  NSIS 3.10  https://downloads.sourceforge.net/project/nsis/NSIS%203/3.10/nsis-3.10.zip
+             sha256 fcdce3229717a2a148e7cda0ab5bdb667f39d8fb33ede1da8dabc336bd5ad110
+  NSIS 2.46  https://downloads.sourceforge.net/project/nsis/NSIS%202/2.46/nsis-2.46.zip
+             sha256 ced6561f8aed81c8f3d6bc5a33684e03ca36a618110c0a849880c703337f26cc
+
+Payload files (in the build directory):
+  printf 'Hello from the NSIS fixture.\nLine two.\n' > readme.txt
+  printf 'Some notes: %s\n' one two three four five six seven eight nine ten > notes.txt
+  mkdir sub; printf 'Data in a subdirectory.\n' > sub/data.txt
+  printf 'Ünïcödé content\n' > 'sub/naïve-ü.txt'
+  python3 -c "import random;random.seed(1);open('random.bin','wb').write(bytes(random.getrandbits(8) for _ in range(2000)))"
+  python3 -c "import random;random.seed(2);open('mixed.bin','wb').write(bytes(random.getrandbits(8) for _ in range(20000))+b'baler '*5000)"
+
+test.nsi (saved as UTF-8 with a BOM; test-v2.nsi is the same text without the BOM, which
+NSIS 2.46 does not accept):
+-----8<-----
+!ifndef V2
+!ifndef UNI
+Unicode false
+!else
+Unicode true
+!endif
+!endif
+Name "baler NSIS fixture"
+OutFile "${OUT}"
+SetCompressor ${COMP}
+RequestExecutionLevel user
+InstallDir "$TEMP\balertest"
+Section
+  SetOutPath "$INSTDIR"
+  File readme.txt
+  File notes.txt
+  SetOutPath "$INSTDIR\sub"
+  File sub\data.txt
+!ifdef UNI
+  File "sub\naïve-ü.txt"
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\notes-copy.txt" notes.txt
+!endif
+!ifdef RANDOM
+  SetOutPath "$INSTDIR"
+  File random.bin
+!endif
+!ifdef MIXED
+  SetOutPath "$INSTDIR"
+  File mixed.bin
+!endif
+!ifdef UNINST
+  WriteUninstaller "$INSTDIR\uninstall.exe"
+!endif
+SectionEnd
+!ifdef UNINST
+Section Uninstall
+  Delete "$INSTDIR\readme.txt"
+SectionEnd
+!endif
+-----8<-----
+
+Commands (M3 = nsis-3.10/makensis.exe, M2 = nsis-2.46/makensis.exe):
+  wine M3 /V2 /DOUT=nsis3-zlib.exe "/DCOMP=zlib" /DUNINST test.nsi
+  wine M3 /V2 /DOUT=nsis3-zlib-solid-unicode.exe "/DCOMP=/SOLID zlib" /DUNI test.nsi
+  wine M3 /V2 /DOUT=nsis3-bzip2.exe "/DCOMP=bzip2" test.nsi
+  wine M3 /V2 /DOUT=nsis3-lzma-solid-unicode.exe "/DCOMP=/SOLID lzma" /DUNI /DUNINST test.nsi
+  wine M3 /V2 /DOUT=nsis3-lzma.exe "/DCOMP=lzma" /DRANDOM test.nsi
+  wine M2 /V2 /DOUT=nsis2-zlib.exe "/DCOMP=zlib" /DV2 /DMIXED /DUNINST test-v2.nsi
+
+The file times stored in the installers are those of the payload files at build time.
+Listings and extracted contents (including the rebuilt uninstall.exe) were checked
+against 7-Zip 26.02 (`7z l -slt`, `7z x`).
+
+sha256:
+4c7fbddf84b9cada1665d78cf9a27d62a99b313eae7a0e98cf6aa7a2db04d86c  nsis2-zlib.exe
+39aa51b3bd4b5847855959a7584e7a4df62ffccbb7b1a271ef34e908fde19529  nsis3-bzip2.exe
+b46df4fcb17be480bac947a67e14b1c2cfdcecff83a0a161030e7a966fcc31be  nsis3-lzma.exe
+fa79d2876a7dde5bab179d276a65717688822e76fe9ec62923cf8f95e01bf90d  nsis3-lzma-solid-unicode.exe
+c379e6c1d0e4ea6afaec03fb445afc22f1b92f7c9fc84703e759d91d8913e9b5  nsis3-zlib.exe
+e254edd12f84866a8634de23dca51b5f34cf31b08b98b458d4614c4dfd4157e1  nsis3-zlib-solid-unicode.exe

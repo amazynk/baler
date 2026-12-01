@@ -1,0 +1,8 @@
+Made for baler with ARJ32 3.10: `arj a -m<N> -r -y -p1 m<N>.arj '*'` (N = 0..4) and
+`arj a -m1 -y -a1 -r dir.arj docs`, from a tree of `hello.txt`, an empty file, 3000 bytes of
+random data and 28784 bytes of generated text.
+
+`vol.arj`, `vol.a01` ... `vol.a04` are one multi-volume set: `arj a -m1 -r -y -v10K vol.arj
+hello.txt docs`, from `hello.txt`, 9000 bytes of seeded random data (`docs/random.bin`) and
+110159 bytes of generated words (`docs/text.txt`); the text is cut across five volumes, the
+random data across two.

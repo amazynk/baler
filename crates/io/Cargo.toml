@@ -1,0 +1,20 @@
+[package]
+name = "baler-io"
+description = "Safe, fast filesystem materialisation for baler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+
+# Extended attributes via rustix (raw syscalls on Linux, libc bindings on macOS; no C).
+[target.'cfg(any(target_os = "linux", target_os = "android", target_os = "macos"))'.dependencies]
+xattr = { version = "1.7.0", default-features = false }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

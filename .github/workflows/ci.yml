@@ -1,0 +1,99 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: "1"
+  # Make yeslogic-fontconfig-sys dlopen libfontconfig (see docs/packaging.md, "No C/C++").
+  RUST_FONTCONFIG_DLOPEN: "1"
+
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          save-cache: "false"
+      - run: cargo fmt --all --check
+
+  no-c:
+    name: no C/C++ build scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          save-cache: "false"
+      - run: python3 scripts/check-no-c.py --locked --verbose
+
+  packaging:
+    name: packaging files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          cache-key: packaging
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+      - name: Generated files are current
+        run: cargo run --locked -p baler-engine --example packaging -- --check
+      - name: Install validators
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends desktop-file-utils appstream \
+            shared-mime-info libxml2-utils shellcheck
+      - name: Validate desktop, AppStream, MIME, XML
+        run: |
+          desktop-file-validate packaging/linux/com.amazynk.Baler.desktop
+          appstreamcli validate --no-net --explain packaging/linux/com.amazynk.Baler.metainfo.xml
+          xmllint --noout packaging/linux/com.amazynk.Baler.mime.xml packaging/macos/Info.plist.in \
+            packaging/macos/Info.plist packaging/icons/baler.svg packaging/linux/context-menus/thunar/uca.xml
+          d=$(mktemp -d); mkdir -p "$d/packages"
+          cp packaging/linux/com.amazynk.Baler.mime.xml "$d/packages/"
+          update-mime-database -V "$d"
+      - name: shellcheck
+        run: |
+          shellcheck packaging/linux/*.sh packaging/appimage/*.sh packaging/appimage/AppRun \
+            packaging/macos/*.sh packaging/linux/context-menus/nautilus/scripts/*
+      - name: Python syntax
+        run: |
+          for f in scripts/check-no-c.py packaging/icons/build-icons.py \
+                   packaging/linux/context-menus/nautilus/baler-nautilus.py; do
+            python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"
+          done
+
+  test:
+    name: clippy + test (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-latest }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm }
+          - { name: windows-x86_64, os: windows-latest }
+          # macos-13 was retired in Dec 2025; macos-15-intel is the last x86_64 image.
+          - { name: macos-x86_64, os: macos-15-intel }
+          - { name: macos-arm64, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          cache-key: ${{ matrix.name }}
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo clippy --locked --workspace --all-targets --features baler-cli/windowed -- -D warnings
+      - run: cargo test --locked --workspace

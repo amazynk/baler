@@ -1,0 +1,49 @@
+Made for baler by crates/formats/disk/tests/make-fixtures.sh: hfsx.dmg wraps the HFSX
+fixture of crates/formats/hfs (no partition map) in UDIF with
+crates/formats/disk/tests/dmg_make.py: two blkx tables, chunks of 64 sectors cycling
+through raw, zlib, bzip2, ADC, LZFSE and XZ, all-zero chunks as zero chunks. 7-Zip
+extracts the same disk (it reports a data error on the stored LZFSE blocks but decodes
+them). Stored gzip-compressed.
+
+apfs_gpt.dmg: a single-volume container from apfs_make.py in a GPT partition of the APFS
+type (7C3457EF-0000-11AA-AA11-00306543ECAC, made with sgdisk), wrapped by dmg_make.py.
+
+small.img is a 360 KiB FAT12 disk (mkfs.fat + mtools) holding hello.txt and
+dir/sub/deep.txt. There is no hdiutil here, so aes128.dmg and aes256.dmg are made by
+crates/formats/disk/tests/dmg_encrypt.py: small.img wrapped by dmg_make.py, then
+encrypted as `encrcdsa` version 2 images (password "baler secret", AES-128/256-CBC
+chunks, PBKDF2-HMAC-SHA1 and 3DES key wrapping, fixed key material so the files are
+reproducible). 7-Zip cannot open encrypted DMGs. small.sparseimage (dmg_sparse.py) is
+small.img as a sparse image with 32 KiB bands, all-zero bands left out. Sparse bundles
+are built by the tests. The decoders were also checked locally (not committed) against
+real hdiutil images: a sparse image, a sparse bundle and UDZO/UDBZ/ULFO/ULMO/UDCO/UDRO/
+UFBI images all decode to the same disk (matching SHA-256).
+
+hdiutil-aes128.dmg and hdiutil-aes256.dmg are real ones, made on macOS 27.2 (hdiutil
+framework 710) from a folder holding hello.txt ("hello from an encrypted image"):
+`printf 'baler secret' | hdiutil create -encryption AES-128 -stdinpass -srcfolder tiny
+-format UDZO -fs MS-DOS -volname BALER out.dmg` (and AES-256). Their key blobs name AES
+(CSSM algorithm 0x80000001) with a 192-bit key as the wrapping cipher, where the images
+above use triple DES (17). The SHA-1s in tests/fixtures.rs are of the disks macOS reads
+from them: attached with `hdiutil attach -nomount -readonly` and copied from the raw
+device. Checked on the same Mac and not committed (encrypted bands do not compress):
+encrypted UDRW, ULFO (APFS) and sparse images, and an encrypted sparse bundle, whose
+token names a data offset of 122368 (its own length) and a data size of 0; files copied
+into each came out identical.
+
+v1.dmg is the UDIF image of small.img (zeros added before its `koly` trailer to make it a
+whole number of 4 KiB chunks) encrypted the version 1 (`cdsaencr`) way by
+`dmg_encrypt.py ... v1`: AES-128-CBC chunks, the 1276-byte header at the end with the
+AES and HMAC-SHA1 keys in Apple's RFC 3217 triple-DES key wrap (password "baler
+secret"). A Python transcription of vfdecrypt's v1 path decrypts it back to that image
+(7-Zip cannot open encrypted DMGs).
+
+rsrc.dmg (`dmg_make.py ... 2 --rsrc`) stores small.img's two tables the pre-10.2 way, as
+`blkx` resources in a classic resource fork with no property list; 7-Zip 26.02 lists the
+two partitions and extracts exactly small.img's bytes.
+
+seg.dmg, seg.002.dmgpart and seg.003.dmgpart (`dmg_make.py ... --segments 3`) are small.img
+as a segmented image: the data fork split over three files, each with a trailer carrying
+segment number, count, a shared segment ID and its running data-fork offset, the property
+list in the first. No tool here reads segment sets (7-Zip ignores the segment fields); the
+tests check the joined disk is small.img and that missing or foreign parts are named.

@@ -1,0 +1,6 @@
+Brotli fixtures, made for baler with the brotli 1.2.0 CLI from
+../../../compress/tests/data/test_C1.raw:
+  test_C1.q0.br     `brotli -c -q 0`
+  test_C1.q5w16.br  `brotli -c -q 5 -w 16`
+  test_C1.q11.br    `brotli -c -q 11`
+  empty.br          `printf '' | brotli -c`

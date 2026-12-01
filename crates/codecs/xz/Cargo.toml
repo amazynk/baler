@@ -1,0 +1,17 @@
+[package]
+name = "baler-codec-xz"
+description = "Parallel xz codec for baler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+crc32fast.workspace = true
+crc64fast.workspace = true
+baler-codec-lzma.workspace = true
+lzma-rust2.workspace = true
+
+[lints]
+workspace = true

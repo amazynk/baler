@@ -1,0 +1,4 @@
+From compcol 0.6.11's test fixtures (vendor/compcol/tests/fixtures, MIT, Copyright (c) 2026
+Karpeles Lab Inc.): `sit13-sample.sit` (sit13/sample.sit), `sit5-arsenic-galax.sit`
+(arsenic/Galax.SIT), `sit-lzah.sit` (lzah/convert-archive-fix.sit). Expected contents were
+checked with The Unarchiver 1.10 (`unar -k visible`).

@@ -1,0 +1,7 @@
+Made for baler with bsdtar 3.8 (`--format xar`, default zlib, and
+`--options xar:compression=bzip2|xz|none`, the last with `xar:checksum=md5`).
+
+names.xar was made on macOS 27.2 with `xar -cf names.xar in2` from a folder holding
+plain.txt, "日本語 😀.txt" and "klasör ğ/şiir ıİ.txt". Afterwards the owner fields of its
+table of contents were set to root/wheel/0/0, and the table compressed and checksummed
+again; macOS's xar lists the result the same.

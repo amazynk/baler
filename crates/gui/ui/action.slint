@@ -1,0 +1,53 @@
+// A small window for desktop-integration actions (`baler --gui --extract-here FILES...` and
+// friends): the job's meter (the file being worked on, percentage, speed, time left), and
+// Cancel/Close. Driven by `actions.rs`.
+
+import { Theme } from "theme.slint";
+import { Button } from "widgets.slint";
+import { Job } from "state.slint";
+import { JobMeter } from "meter.slint";
+
+export component ActionWindow inherits Window {
+    in property <string> heading;
+    in property <Job> job;
+    // 0 running, 1 succeeded, 2 failed.
+    in property <int> state: 0;
+    in property <string> message;
+    callback cancel();
+    callback dismiss();
+    title: root.heading;
+    preferred-width: 520px;
+    preferred-height: 280px;
+    min-width: 420px;
+    min-height: 250px;
+    background: Theme.bg;
+    default-font-family: Theme.ui-font;
+    default-font-size: 13px;
+    VerticalLayout {
+        padding: 20px;
+        // On a Mac the window's buttons sit over the top of the content.
+        padding-top: Theme.mac ? 40px : 20px;
+        spacing: 14px;
+        Text {
+            text: root.heading;
+            font-weight: 600;
+            font-size: 15px;
+            color: Theme.text;
+        }
+        JobMeter {
+            job: root.job;
+            fill: root.state == 2 ? Theme.bad : root.state == 1 ? Theme.ok : Theme.accent-color;
+        }
+        Text {
+            text: root.state == 0 ? "" : root.message;
+            color: root.state == 2 ? Theme.bad : Theme.muted;
+            wrap: word-wrap;
+            vertical-stretch: 1;
+        }
+        HorizontalLayout {
+            alignment: end;
+            if root.state == 0: Button { text: @tr("Cancel"); kind: 1; clicked => { root.cancel(); } }
+            if root.state != 0: Button { text: @tr("Close"); kind: 0; clicked => { root.dismiss(); } }
+        }
+    }
+}

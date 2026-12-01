@@ -1,0 +1,1936 @@
+//! Streaming Zstandard encoder.
+//!
+//! Emits a single Zstd frame whose body is one or more blocks. Per block we
+//! pick the smallest of three encodings:
+//!
+//! - `RLE_Block` (Block_Type=1) when every byte of the pending block is the
+//!   same — costs just one payload byte regardless of block size.
+//! - `Compressed_Block` (Block_Type=2): runs the hash-chain LZ77 matcher
+//!   ([`crate::zstd::matcher`]) to produce literals + sequences. Literals are
+//!   coded as `Compressed_Literals_Block` (fresh canonical Huffman tree
+//!   built per block, encoded via direct nibble-packed weight encoding) or
+//!   `Treeless_Literals_Block` (reusing the previous block's tree when its
+//!   alphabet covers the current literals and skipping the tree saves
+//!   bytes), with the 1-stream layout for ≤1023 literals and the 4-stream
+//!   layout otherwise. Sequence tables (LL, OF, ML) are each independently
+//!   chosen between Predefined_Mode and FSE_Compressed_Mode based on
+//!   estimated FSE-bitstream byte count + custom-table header overhead.
+//! - `Raw_Block` (Block_Type=0) when neither of the above wins.
+//!
+//! Offsets are encoded with repeat-offset awareness: when a match's distance
+//! equals one of the three most recent distinct distances, we emit
+//! `offset_value ∈ 1..=3` rather than `distance + 3`, with the
+//! `literal_length == 0` shifting rule per RFC 8478 §3.1.1.5. The
+//! `prev_offsets` ring is carried across blocks.
+//!
+//! Frame layout we emit:
+//! - 4 bytes magic (`0x28 0xB5 0x2F 0xFD`)
+//! - 1 byte Frame_Header_Descriptor = `0x00`
+//! - 1 byte Window_Descriptor = `0x70` (Window_Log = 24 → 16 MiB advertised
+//!   window). The actual block ceiling is 128 KiB (RFC 8478 cap).
+//! - One or more blocks; the last carries `Last_Block = 1`.
+
+use alloc::{vec, vec::Vec};
+
+use crate::{
+    error::Error,
+    traits::{RawEncoder, RawProgress},
+    zstd::{
+        encoder_bitwriter::RevBitWriter,
+        encoder_fse::{
+            DEFAULT_LL_ACCURACY_LOG, DEFAULT_LL_COUNTS, DEFAULT_ML_ACCURACY_LOG, DEFAULT_ML_COUNTS,
+            DEFAULT_OF_ACCURACY_LOG, DEFAULT_OF_COUNTS, FseEncoder, build_normalised_counts,
+            encode_fse_table_header,
+        },
+        encoder_huffman::{
+            HuffLengths, build_huff_encoder, build_huff_lengths, encode_huff_4streams,
+            encode_huff_stream, encode_huff_tree_direct, encode_huff_tree_fse, histogram,
+            lengths_to_weights, predicted_bits,
+        },
+        encoder_seq::{encode_sequence_count, ll_code, ml_code, of_code},
+        matcher::{MIN_MATCH, MatchFinder},
+    },
+};
+
+const MAGIC: [u8; 4] = [0x28, 0xB5, 0x2F, 0xFD];
+const FHD: u8 = 0x00;
+/// Window_Descriptor = 0x70: Exponent=14, Mantissa=0 → Window_Log = 24 →
+/// 16 MiB window. RFC 8478 caps block size at min(Window_Size, 128 KiB), so
+/// the effective block ceiling is 128 KiB.
+const WD: u8 = 0x70;
+
+/// Block size threshold. We emit one block per [`BLOCK_SIZE`] bytes (or
+/// whatever's left at `finish` time). 128 KiB is the per-block ceiling; using
+/// the max size amortises the literal-section and FSE-table overhead across
+/// more sequences per block.
+const BLOCK_SIZE: usize = 128 * 1024;
+
+// ─── compression level ──────────────────────────────────────────────────
+
+/// Tunables for the Zstandard encoder.
+///
+/// `level` controls the speed/ratio trade-off, following Zstandard's own
+/// 1..=22 range with a default of `3`:
+///
+/// - Levels 1..=3 use a small chain budget and short "nice match" cutoff for
+///   maximum throughput (zstd's `fast`/`dfast` strategies, approximated).
+/// - Levels 4..=9 grow the chain budget and nice cutoff to find better
+///   matches at a moderate CPU cost (`greedy`/`lazy`/`lazy2` territory).
+/// - Levels 10..=19 walk deep chains and use a very high nice cutoff
+///   (`btlazy2`-ish behaviour without the actual binary-tree match finder).
+/// - Levels 20..=22 max out the chain budget (`btopt`/`btultra` territory).
+///   Our encoder still uses a hash chain, so the upside saturates well below
+///   the reference encoder's at those levels — but the size relation
+///   `level=9 ≤ level=1` continues to hold.
+///
+/// Values outside `1..=22` are clamped at encoder construction time rather
+/// than rejected.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EncoderConfig {
+    /// Compression level in `1..=22`. Defaults to `3`.
+    pub level: u8,
+}
+
+impl Default for EncoderConfig {
+    fn default() -> Self {
+        Self { level: 3 }
+    }
+}
+
+/// Internal expansion of [`EncoderConfig::level`] into the match-finder
+/// tuning knobs the LZ77 pass actually consults. Mirrors the shape of the
+/// reference Zstandard `ZSTD_compressionParameters` table: higher levels
+/// walk deeper chains and accept longer matches before bailing out.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct LevelParams {
+    /// Clamped compression level (1..=22). Retained so the parser can gate
+    /// behaviour (e.g. the statistics-driven repricing passes) on it.
+    pub level: u8,
+    /// Maximum number of hash-chain links the match finder walks per probe.
+    pub max_chain: usize,
+    /// Length at which the match finder stops looking for a longer candidate.
+    pub nice_match: usize,
+    /// When true, the parser uses lazy match selection: after finding a
+    /// match at `pos` it also probes `pos+1`, and may emit a literal and
+    /// take the later match if it's meaningfully longer. Mirrors zstd's
+    /// `lazy`/`lazy2` strategies (we do single-step lookahead only).
+    pub lazy_search: bool,
+    /// When true, the parser runs a price-based optimal parse (forward DP over
+    /// the whole block) instead of greedy/lazy. Enabled at high levels where
+    /// the extra CPU is acceptable. Mirrors zstd's `btopt`/`btultra`.
+    pub optimal: bool,
+}
+
+/// Lowest level at which the optimal parser is used.
+const OPTIMAL_LEVEL: u8 = 13;
+
+/// Per-position hash-chain depth cap for the optimal parser, by level. The DP
+/// visits every position, so an uncapped chain (up to 16384 at level 22) makes
+/// each block quadratic; this bound keeps encode time in the single-digit
+/// seconds while preserving nearly all of the ratio (the DP's win comes mostly
+/// from cross-block matching and length/repeat pricing, not from exhaustive
+/// chain walks — beyond ~256 links the marginal ratio is < 1%).
+fn optimal_chain_cap(level: u8) -> usize {
+    match level {
+        0..=15 => 128,
+        16..=19 => 256,
+        // 20..=22: spend more chain budget for the top presets.
+        _ => 384,
+    }
+}
+
+impl LevelParams {
+    /// Clamp `level` to `1..=22` and expand to match-finder tuning. The
+    /// table broadly tracks zstd's reference presets but doesn't try to
+    /// reproduce them exactly — the strategy here is hash-chain greedy
+    /// parsing at low levels and hash-chain lazy parsing at level ≥ 4.
+    /// Repeat-offset checks fire at every level (they're cheap enough that
+    /// even level 1 can afford them).
+    pub(crate) fn from_level(level: u8) -> Self {
+        let level = level.clamp(1, 22);
+        // Lazy parsing kicks in at level 4 — matches zstd's reference table
+        // where `lazy` strategies start at level 4.
+        let lazy_search = level >= 4;
+        let optimal = level >= OPTIMAL_LEVEL;
+        let (max_chain, nice_match) = match level {
+            1 => (4, 8),
+            2 => (8, 12),
+            3 => (16, 16),
+            4 => (24, 24),
+            5 => (32, 32),
+            6 => (48, 48),
+            7 => (64, 64),
+            8 => (96, 96),
+            9 => (128, 128),
+            10 => (192, 160),
+            11 => (256, 192),
+            12 => (384, 224),
+            13 => (512, 256),
+            14 => (768, 384),
+            15 => (1024, 512),
+            16 => (1536, 768),
+            17 => (2048, 1024),
+            18 => (3072, 1536),
+            19 => (4096, 2048),
+            20 => (6144, 3072),
+            21 => (8192, 4096),
+            // 22 (and clamp-from-above)
+            _ => (16384, super::matcher::MAX_MATCH),
+        };
+        Self {
+            level,
+            max_chain,
+            nice_match,
+            lazy_search,
+            optimal,
+        }
+    }
+}
+
+/// Window the encoder retains as match context across blocks. The frame
+/// advertises a 16 MiB window (`WD = 0x70`), so back-references up to this many
+/// bytes are spec-legal and `zstd -d` will accept them. We cap the *retained*
+/// history at 8 MiB to bound encoder memory and the per-block re-index cost;
+/// real inputs rarely benefit from references beyond a few MiB and the cap
+/// keeps total work near-linear.
+const MATCH_WINDOW: usize = 8 * 1024 * 1024;
+
+/// Streaming Zstandard encoder.
+pub struct Encoder {
+    state: State,
+    /// Match context retained from already-emitted blocks (the sliding window).
+    /// Back-references in the current block may point anywhere in here, giving
+    /// cross-block matching up to [`MATCH_WINDOW`] bytes. Trimmed from the front
+    /// once it exceeds the window.
+    history: Vec<u8>,
+    /// Input buffer pending block emission.
+    pending: Vec<u8>,
+    /// Output bytes ready to drain into the caller's buffer.
+    out_buf: Vec<u8>,
+    /// Cursor into `out_buf`.
+    out_idx: usize,
+    /// Reusable matcher. Re-indexed per block over `history ++ pending` so that
+    /// back-references in the current block can reach into earlier blocks
+    /// (cross-block matching within the advertised window).
+    matcher: MatchFinder,
+    /// Have we written the frame header yet?
+    header_written: bool,
+    /// Repeat-offset ring (last three distinct match distances), carried across
+    /// blocks. Initial state per RFC 8478 §3.1.1.5: `[1, 4, 8]`.
+    prev_offsets: [u32; 3],
+    /// Previous block's Huffman table (length array). When the next block's
+    /// literal frequencies are similar, we emit a Treeless_Literals_Block and
+    /// skip the tree description entirely. `None` until at least one
+    /// Compressed_Literals_Block has been emitted.
+    prev_huff_lengths: Option<HuffLengths>,
+    /// Match-finder tuning derived from [`EncoderConfig::level`]. Persisted
+    /// across `reset` since configuration is meant to survive resets.
+    params: LevelParams,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum State {
+    /// Accepting new input and accumulating into `pending`.
+    Accepting,
+    /// `out_buf[out_idx..]` is being drained into the caller's output.
+    Draining { last: bool },
+    /// All output drained; the codec is fully finished.
+    Done,
+}
+
+impl Encoder {
+    /// Build an encoder at the default compression level (3).
+    pub fn new() -> Self {
+        Self::with_config(EncoderConfig::default())
+    }
+
+    /// Build an encoder with explicit configuration. `config.level` is
+    /// clamped to `1..=22` internally — out-of-range values are snapped to
+    /// the nearest valid level rather than rejected.
+    pub fn with_config(config: EncoderConfig) -> Self {
+        Self {
+            state: State::Accepting,
+            history: Vec::new(),
+            pending: Vec::with_capacity(BLOCK_SIZE),
+            out_buf: Vec::new(),
+            out_idx: 0,
+            matcher: MatchFinder::new(BLOCK_SIZE),
+            header_written: false,
+            prev_offsets: [1, 4, 8],
+            prev_huff_lengths: None,
+            params: LevelParams::from_level(config.level),
+        }
+    }
+
+    /// Append frame magic + FHD + WD to `out_buf`.
+    fn write_frame_header(&mut self) {
+        self.out_buf.extend_from_slice(&MAGIC);
+        self.out_buf.push(FHD);
+        self.out_buf.push(WD);
+    }
+
+    /// Append a 3-byte block header for the given body size, type, and
+    /// last-block flag.
+    fn push_block_header(out: &mut Vec<u8>, body_size: u32, block_type: u32, last: bool) {
+        debug_assert!(body_size < (1u32 << 21));
+        debug_assert!(block_type < 4);
+        let bh: u32 = (if last { 1 } else { 0 }) | (block_type << 1) | (body_size << 3);
+        out.push((bh & 0xFF) as u8);
+        out.push(((bh >> 8) & 0xFF) as u8);
+        out.push(((bh >> 16) & 0xFF) as u8);
+    }
+
+    /// Append a Raw_Block (header + payload) for `body`.
+    fn append_raw_block(out: &mut Vec<u8>, body: &[u8], last: bool) {
+        Self::push_block_header(out, body.len() as u32, 0, last);
+        out.extend_from_slice(body);
+    }
+
+    /// Try to encode `pending` as a Compressed_Block. Returns the block body
+    /// (without the 3-byte block header) if successful and smaller than a
+    /// Raw_Block; otherwise `None`.
+    ///
+    /// Side effect: on success, updates [`Self::prev_offsets`] from the
+    /// sequences emitted. On failure (return `None`), `prev_offsets` is left
+    /// unchanged so the next block sees the same pre-block state.
+    fn try_compress_block(&mut self) -> Option<Vec<u8>> {
+        if self.pending.len() < 16 {
+            // Too small to bother — the framing overhead eats any savings.
+            return None;
+        }
+
+        // Cross-block matching: build a buffer of retained history followed by
+        // the current block, and compress only the `[start, end)` tail.
+        // Back-references in this block may point anywhere in `history`, up to
+        // the advertised 16 MiB window — `zstd -d` accepts them. `history` is
+        // already trimmed to `MATCH_WINDOW`, so every distance is in range.
+        let start = self.history.len();
+        let mut buffer: Vec<u8> = Vec::with_capacity(start + self.pending.len());
+        buffer.extend_from_slice(&self.history);
+        buffer.extend_from_slice(&self.pending);
+        let buffer = buffer.as_slice();
+        let buf_len = buffer.len();
+
+        // Pre-index the retained history (`[0, start)`) so cross-block
+        // back-references are findable; each parser then splices in the
+        // *current block's* positions lazily as it advances, preserving the LZ
+        // invariant that the chains never contain positions ahead of the probe.
+        //
+        // The chains persist across blocks (the history prefix is byte-stable
+        // until the window is trimmed), so we only index the positions not
+        // already indexed by earlier blocks — `[inserted_upto, start)`. The old
+        // code re-indexed all of history every block, which is O(history) per
+        // block and quadratic over a stream; this makes it amortised O(input).
+        // `prepare_incremental` keeps the existing chains (rebuilding only on a
+        // head-size change); window trims call `resize_for`, which resets the
+        // high-water so the next block re-indexes from scratch.
+        self.matcher.prepare_incremental(buf_len);
+        let index_to = start.min(buf_len.saturating_sub(3));
+        for i in self.matcher.inserted_upto()..index_to {
+            self.matcher.insert(buffer, i);
+        }
+
+        let lazy = self.params.lazy_search;
+        let max_chain = self.params.max_chain;
+        let nice_match = self.params.nice_match;
+
+        // High levels: price-based optimal parse over the block. The DP probes a
+        // match candidate at every input position, so we cap the per-position
+        // chain depth to keep the per-block cost bounded.
+        let body = if self.params.optimal {
+            let opt_chain = max_chain.min(optimal_chain_cap(self.params.level));
+            // Statistics-driven repricing at high levels (btultra2-style).
+            let reprice_passes = if self.params.level >= REPRICE_LEVEL {
+                2
+            } else {
+                0
+            };
+            let cfg = ParseConfig {
+                start,
+                init_offsets: self.prev_offsets,
+                max_chain: opt_chain,
+                nice_match,
+            };
+            let (sequences, new_offsets) =
+                optimal_parse_2pass(&mut self.matcher, buffer, &cfg, reprice_passes);
+            if sequences.is_empty() {
+                return None;
+            }
+            finish_compressed_block(
+                buffer,
+                start,
+                &sequences,
+                new_offsets,
+                self.prev_huff_lengths.as_ref(),
+            )
+        } else {
+            // Greedy / lazy parse with repeat-offset awareness. Positions in the
+            // current block are spliced into the chain lazily up to `pos`.
+            let mut sequences: Vec<Seq> = Vec::new();
+            let mut lit_start: usize = start;
+            let mut pos: usize = start;
+            let mut block_offsets = self.prev_offsets;
+            let mut next_insert = start;
+
+            while pos + MIN_MATCH < buf_len {
+                while next_insert <= pos {
+                    self.matcher.insert(buffer, next_insert);
+                    next_insert += 1;
+                }
+
+                let (m_dist, m_len, m_is_rep1) = best_at(
+                    &self.matcher,
+                    buffer,
+                    pos,
+                    &block_offsets,
+                    max_chain,
+                    nice_match,
+                );
+
+                if m_len == 0 {
+                    pos += 1;
+                    continue;
+                }
+
+                let (best_pos, best_dist, best_len) =
+                    if lazy && m_len < nice_match && pos + 1 + MIN_MATCH < buf_len {
+                        while next_insert <= pos + 1 {
+                            self.matcher.insert(buffer, next_insert);
+                            next_insert += 1;
+                        }
+                        let (n_dist, n_len, _) = best_at(
+                            &self.matcher,
+                            buffer,
+                            pos + 1,
+                            &block_offsets,
+                            max_chain,
+                            nice_match,
+                        );
+                        let margin = if m_is_rep1 { 2 } else { 1 };
+                        if n_len >= m_len + margin {
+                            (pos + 1, n_dist, n_len)
+                        } else {
+                            (pos, m_dist, m_len)
+                        }
+                    } else {
+                        (pos, m_dist, m_len)
+                    };
+
+                let literal_run = best_pos - lit_start;
+                let offset_value =
+                    assign_offset(best_dist as u32, literal_run as u32, &mut block_offsets);
+                sequences.push(Seq {
+                    literal_length: literal_run as u32,
+                    match_length: best_len as u32,
+                    offset_value,
+                });
+                let match_end = best_pos + best_len;
+                while next_insert < match_end {
+                    self.matcher.insert(buffer, next_insert);
+                    next_insert += 1;
+                }
+                pos = match_end;
+                lit_start = pos;
+            }
+
+            let _ = lit_start;
+            if sequences.is_empty() {
+                return None;
+            }
+            finish_compressed_block(
+                buffer,
+                start,
+                &sequences,
+                block_offsets,
+                self.prev_huff_lengths.as_ref(),
+            )
+        };
+
+        body.map(|(body, new_lengths, committed_offsets)| {
+            self.prev_offsets = committed_offsets;
+            if let Some(lengths) = new_lengths {
+                self.prev_huff_lengths = Some(lengths);
+            }
+            body
+        })
+    }
+}
+
+/// Shared back half of block compression: reconstruct the literal byte stream
+/// from the chosen sequences, build the literals + sequences sections, and
+/// return `(body, new_huff_lengths, committed_offsets)` if the compressed body
+/// beats a Raw_Block. The caller commits the returned state. Free function so
+/// both the greedy/lazy and the optimal parsers can share it without aliasing
+/// `self.pending` (which `buffer` borrows) against `&mut self`.
+fn finish_compressed_block(
+    buffer: &[u8],
+    start: usize,
+    sequences: &[Seq],
+    block_offsets: [u32; 3],
+    prev_huff_lengths: Option<&HuffLengths>,
+) -> Option<(Vec<u8>, Option<HuffLengths>, [u32; 3])> {
+    // Reconstruct the current block's literal bytes by replaying the sequences:
+    // each sequence emits `literal_length` literals from the cursor, then skips
+    // `match_length` matched bytes. The cursor starts at `start` (the first byte
+    // of this block within `buffer`; earlier bytes are retained history that
+    // matches reference but that this block does not re-emit). Trailing bytes
+    // after the last sequence are literals too.
+    let block_len = buffer.len() - start;
+    let mut all_literals: Vec<u8> = Vec::with_capacity(block_len);
+    let mut cursor = start;
+    for s in sequences {
+        let ll = s.literal_length as usize;
+        all_literals.extend_from_slice(&buffer[cursor..cursor + ll]);
+        cursor += ll + s.match_length as usize;
+    }
+    all_literals.extend_from_slice(&buffer[cursor..]);
+
+    let (lit_section, new_lengths) = build_literals_section(&all_literals, prev_huff_lengths);
+    let seq_section = build_sequences_section(sequences);
+
+    let total = lit_section.len() + seq_section.len();
+    if total >= block_len {
+        return None; // Not worth compressing.
+    }
+
+    let mut body = Vec::with_capacity(total);
+    body.extend_from_slice(&lit_section);
+    body.extend_from_slice(&seq_section);
+    Some((body, new_lengths, block_offsets))
+}
+
+/// Build the sequence section bytes: header (count + symbol-modes byte)
+/// followed by the FSE-encoded sequence bitstream.
+///
+/// Per-table mode selection: for each of LL/OF/ML we try the predefined
+/// distribution against a custom FSE_Compressed_Mode distribution built from
+/// this block's actual code histogram. Whichever produces the smaller
+/// estimated byte count wins.
+fn build_sequences_section(sequences: &[Seq]) -> Vec<u8> {
+    let n = sequences.len() as u32;
+
+    // Pre-compute (code, extra_bits, extra_val) for each sequence.
+    let mut ll_codes: Vec<u8> = Vec::with_capacity(sequences.len());
+    let mut ml_codes: Vec<u8> = Vec::with_capacity(sequences.len());
+    let mut of_codes: Vec<u8> = Vec::with_capacity(sequences.len());
+    let mut ll_extras: Vec<(u32, u32)> = Vec::with_capacity(sequences.len());
+    let mut ml_extras: Vec<(u32, u32)> = Vec::with_capacity(sequences.len());
+    let mut of_extras: Vec<(u32, u32)> = Vec::with_capacity(sequences.len());
+
+    for s in sequences {
+        let (oc, oe_bits, oe_val) = of_code(s.offset_value);
+        of_codes.push(oc);
+        of_extras.push((oe_bits, oe_val));
+
+        let (lc, le_bits, le_val) = ll_code(s.literal_length);
+        ll_codes.push(lc);
+        ll_extras.push((le_bits, le_val));
+
+        let (mc, me_bits, me_val) = ml_code(s.match_length);
+        ml_codes.push(mc);
+        ml_extras.push((me_bits, me_val));
+    }
+
+    // Pick per-table mode and build the encoders + any header bytes.
+    let (ll_enc, ll_mode, ll_header) = pick_table(
+        &ll_codes,
+        &DEFAULT_LL_COUNTS,
+        DEFAULT_LL_ACCURACY_LOG,
+        9,
+        35,
+    );
+    let (of_enc, of_mode, of_header) = pick_table(
+        &of_codes,
+        &DEFAULT_OF_COUNTS,
+        DEFAULT_OF_ACCURACY_LOG,
+        8,
+        31,
+    );
+    let (ml_enc, ml_mode, ml_header) = pick_table(
+        &ml_codes,
+        &DEFAULT_ML_COUNTS,
+        DEFAULT_ML_ACCURACY_LOG,
+        9,
+        52,
+    );
+
+    // Build the sequences-section bytes.
+    let mut out = encode_sequence_count(n);
+    // Symbol_Compression_Modes byte: bits [7:6]=LL_Mode, [5:4]=OF_Mode,
+    // [3:2]=ML_Mode, [1:0]=Reserved.
+    let modes: u8 = (ll_mode << 6) | (of_mode << 4) | (ml_mode << 2);
+    out.push(modes);
+    out.extend_from_slice(&ll_header);
+    out.extend_from_slice(&of_header);
+    out.extend_from_slice(&ml_header);
+
+    // FSE-encode the symbol streams.
+    let mut writer = RevBitWriter::new();
+    let n_seq = sequences.len();
+
+    // Reverse encoding pattern. Init states from the LAST sequence.
+    let mut ll_state = ll_enc.init_state(ll_codes[n_seq - 1] as usize);
+    let mut of_state = of_enc.init_state(of_codes[n_seq - 1] as usize);
+    let mut ml_state = ml_enc.init_state(ml_codes[n_seq - 1] as usize);
+
+    // For each sequence (processed in reverse), write to the bitstream
+    // in the EXACT REVERSE of the decoder's read order.
+    //
+    // Decoder per-sequence read order (recall §3.1.1.3.2.1):
+    //   1. OF_extra_bits (number = of_code value)
+    //   2. ML_extra_bits
+    //   3. LL_extra_bits
+    //   4. (only if not last sequence): LL_advance, ML_advance, OF_advance.
+    //
+    // The reverse-bitstream writer is "first-written = last-read". So if
+    // we walk sequences i = n-1 → 0:
+    //   For i = n-1 (DECODER's last sequence): write extras only, in
+    //     reverse read order: write LL_extra first, then ML_extra, then
+    //     OF_extra.
+    //   For i < n-1: write the FSE advance bits for THIS sequence's
+    //     transition (out_OF, then out_ML, then out_LL — reverse of the
+    //     decoder's LL, ML, OF advance read order), THEN write the
+    //     extras (LL, ML, OF reversed).
+    //
+    // FSE advance bits are emitted by `encode_symbol(state, sym)`.
+    // The bits returned correspond to the decoder's read at that
+    // advance step.
+    //
+    // To produce the correct interleaving, we structure the loop:
+    //   for i in (0..n_seq).rev() {
+    //       if i == n_seq - 1 {
+    //           // No advance for the last decoder-side sequence.
+    //       } else {
+    //           // Advance: encode the transition FROM sequence i+1's
+    //           // state INTO sequence i's state for each of OF, ML, LL.
+    //           // Decoder reads advance order LL, ML, OF — so we write
+    //           // OF first (most recently read), then ML, then LL.
+    //           of_state = self.of_enc.encode_symbol(of_state, of_codes[i] as usize, &mut writer);
+    //           ml_state = self.ml_enc.encode_symbol(ml_state, ml_codes[i] as usize, &mut writer);
+    //           ll_state = self.ll_enc.encode_symbol(ll_state, ll_codes[i] as usize, &mut writer);
+    //       }
+    //       // Extras: decoder reads OF, ML, LL — write LL, ML, OF.
+    //       writer.write_bits(ll_extras[i].1 as u64, ll_extras[i].0);
+    //       writer.write_bits(ml_extras[i].1 as u64, ml_extras[i].0);
+    //       writer.write_bits(of_extras[i].1 as u64, of_extras[i].0);
+    //   }
+    //
+    // Hmm wait — encode_symbol(state, sym) consumes the CURRENT state
+    // (which corresponds to the decoder's PRE-advance state) and
+    // produces NEW state (decoder's POST-advance state). The bits
+    // written are the bits the decoder reads to perform the advance.
+    //
+    // The decoder advances at the END of sequence i (using sequence i's
+    // current state to compute next_state for sequence i+1). So the
+    // bits FOR THIS ADVANCE are read at the END of sequence i's
+    // processing. From sequence i+1's POV, the state was set up by
+    // this advance.
+    //
+    // We're processing sequences in reverse (i from n-1 to 0). When
+    // i = n-2, we're handling the SECOND-TO-LAST sequence (decoder-
+    // side). The advance bits at this point are the ones the decoder
+    // reads at the END of i=n-2 to set up i=n-1's state. So we encode
+    // the transition FROM sequence n-2's state INTO n-1's state.
+    //
+    // In our reverse loop, "current state" represents sequence n-1's
+    // initial state (set up via init_state). After encode_symbol with
+    // ll_codes[n-2], the state will represent sequence n-2's initial
+    // state. The BITS written reflect the (current → new) transition
+    // i.e. n-2 → n-1 advance (since current = n-1 before).
+    //
+    // So `encode_symbol(state_for_seq_iplus1, codes[i])` writes the
+    // bits the decoder reads at the end of seq i to advance from
+    // seq_i.state to seq_(i+1).state. ✓
+    for i in (0..n_seq).rev() {
+        if i == n_seq - 1 {
+            // No advance bits for the decoder's last sequence.
+        } else {
+            of_state = of_enc.encode_symbol(of_state, of_codes[i] as usize, &mut writer);
+            ml_state = ml_enc.encode_symbol(ml_state, ml_codes[i] as usize, &mut writer);
+            ll_state = ll_enc.encode_symbol(ll_state, ll_codes[i] as usize, &mut writer);
+        }
+        // Extras: decoder reads OF, ML, LL — write LL, ML, OF.
+        writer.write_bits(ll_extras[i].1 as u64, ll_extras[i].0);
+        writer.write_bits(ml_extras[i].1 as u64, ml_extras[i].0);
+        writer.write_bits(of_extras[i].1 as u64, of_extras[i].0);
+    }
+
+    // Write final FSE states (decoder reads these via init in order
+    // LL, OF, ML — we write reverse: ML, OF, LL).
+    ml_enc.write_final_state(ml_state, &mut writer);
+    of_enc.write_final_state(of_state, &mut writer);
+    ll_enc.write_final_state(ll_state, &mut writer);
+
+    let bitstream = writer.finish();
+    out.extend_from_slice(&bitstream);
+    out
+}
+
+impl Encoder {
+    /// Flush `pending` as a single block (RLE / compressed / raw — whichever
+    /// is smallest). Sets `last` on the block header.
+    fn flush_block(&mut self, last: bool) {
+        // RLE_Block: 4-byte total (3-byte header + 1 payload byte) iff every
+        // byte of `pending` is identical. A clear win on any single-byte run
+        // longer than 4 bytes.
+        if self.pending.len() >= 4 && all_same(&self.pending) {
+            let body_size = self.pending.len() as u32;
+            Self::push_block_header(&mut self.out_buf, body_size, 1, last);
+            self.out_buf.push(self.pending[0]);
+            self.roll_history_from_pending();
+            return;
+        }
+        if let Some(body) = self.try_compress_block() {
+            Self::push_block_header(&mut self.out_buf, body.len() as u32, 2, last);
+            self.out_buf.extend_from_slice(&body);
+        } else {
+            // Fall back to Raw_Block.
+            let pending_snapshot = core::mem::take(&mut self.pending);
+            Self::append_raw_block(&mut self.out_buf, &pending_snapshot, last);
+            self.pending = pending_snapshot;
+        }
+        self.roll_history_from_pending();
+    }
+
+    /// Move the just-emitted `pending` bytes into the cross-block match window
+    /// (`history`) and trim the window to [`MATCH_WINDOW`]. Every emitted block —
+    /// RLE, compressed, or raw — extends the decoder's window, so back-references
+    /// in later blocks may reference these bytes. Keeping `history` ≤ the window
+    /// guarantees every offset we emit stays within the advertised window.
+    fn roll_history_from_pending(&mut self) {
+        if !self.pending.is_empty() {
+            self.history.extend_from_slice(&self.pending);
+            self.pending.clear();
+        }
+        if self.history.len() > MATCH_WINDOW {
+            let drop = self.history.len() - MATCH_WINDOW;
+            self.history.drain(0..drop);
+            // Front of the buffer shifted, so every absolute index recorded in
+            // the matcher is now stale. Drop the chains; the next block rebuilds
+            // them. Trimming only happens past the 8 MiB window, so this is rare.
+            self.matcher.resize_for(self.history.len().max(1));
+        }
+    }
+
+    /// Copy as much of `out_buf[out_idx..]` into `output[*written..]` as fits.
+    fn drain_into(&mut self, output: &mut [u8], written: &mut usize) -> bool {
+        let avail = output.len() - *written;
+        let remaining = self.out_buf.len() - self.out_idx;
+        let n = core::cmp::min(avail, remaining);
+        if n > 0 {
+            output[*written..*written + n]
+                .copy_from_slice(&self.out_buf[self.out_idx..self.out_idx + n]);
+            *written += n;
+            self.out_idx += n;
+        }
+        let drained = self.out_idx == self.out_buf.len();
+        if drained {
+            self.out_buf.clear();
+            self.out_idx = 0;
+        }
+        drained
+    }
+}
+
+// ─── price-based optimal parser ───────────────────────────────────────────
+
+/// Fixed-point fractional-bit scale. Prices are carried as `bits << PRICE_SHIFT`
+/// so the DP can weigh sub-bit differences (an FSE code can cost a fractional
+/// number of bits). 8 fractional bits is ample precision and keeps every block
+/// price well inside `u32` (128 KiB × ~16 bits × 256 ≈ 2^31).
+const PRICE_SHIFT: u32 = 8;
+const PRICE_ONE: u32 = 1 << PRICE_SHIFT;
+
+/// `round(log2(x) * 256)` for `x ≥ 1`, via the integer part plus a mantissa
+/// interpolation. Converts FSE normalized counts into per-code bit prices
+/// without floating point (the crate is `no_std`).
+fn log2_fp(x: u32) -> u32 {
+    if x <= 1 {
+        return 0;
+    }
+    let i = 31 - x.leading_zeros(); // floor(log2(x))
+    // Fractional part: the top PRICE_SHIFT mantissa bits below the leading 1.
+    let frac = if i >= PRICE_SHIFT {
+        (x >> (i - PRICE_SHIFT)) & (PRICE_ONE - 1)
+    } else {
+        (x << (PRICE_SHIFT - i)) & (PRICE_ONE - 1)
+    };
+    // Linear approximation log2(1 + f) ≈ f over the mantissa (max error
+    // < 0.09 bit) — plenty accurate for pricing decisions.
+    i * PRICE_ONE + frac
+}
+
+/// Per-code fractional-bit price model for one FSE-coded symbol stream.
+///
+/// Derived from the *actual* normalized counts the encoder will emit (after a
+/// first parse), so the DP prices each LL/ML/OF code at its real FSE cost
+/// instead of a flat constant. The cost of a symbol whose normalized count is
+/// `c` under accuracy log `al` is `al - log2(c)` bits (a state covering more of
+/// the table reads fewer bits) — the standard FSE entropy estimate zstd's
+/// optimal parser uses.
+struct CodePrices {
+    /// `bits << PRICE_SHIFT` per code index. Empty → always use `fallback`.
+    cost: Vec<u32>,
+    /// Price for a code absent from `cost` (or with count 0).
+    fallback: u32,
+}
+
+impl CodePrices {
+    /// Build from a normalized FSE count table (`counts[c]` may be -1 for the
+    /// "less than one" probability rows, which read `accuracy_log` bits).
+    fn from_counts(counts: &[i16], accuracy_log: u8) -> Self {
+        let al_fp = (accuracy_log as u32) * PRICE_ONE;
+        let mut cost = Vec::with_capacity(counts.len());
+        for &c in counts {
+            let bits = if c <= 0 {
+                // count -1 (and the degenerate 0) → one state, reads `al` bits.
+                al_fp
+            } else {
+                al_fp.saturating_sub(log2_fp(c as u32))
+            };
+            cost.push(bits);
+        }
+        Self {
+            cost,
+            fallback: al_fp,
+        }
+    }
+
+    #[inline]
+    fn code_cost(&self, code: u8) -> u32 {
+        self.cost
+            .get(code as usize)
+            .copied()
+            .unwrap_or(self.fallback)
+    }
+}
+
+/// Full fractional-bit price model used by the optimal parser.
+struct PriceModel {
+    ll: CodePrices,
+    ml: CodePrices,
+    of: CodePrices,
+    /// Average literal-byte cost (`bits << PRICE_SHIFT`) under the block's
+    /// Huffman tree. A single average is enough for the literal-vs-match
+    /// trade-off; per-byte pricing barely moves the parse.
+    lit: u32,
+}
+
+impl PriceModel {
+    /// Heuristic model for the first pass (no statistics yet). Mirrors the
+    /// original flat constants so pass 1 behaves like the previous encoder.
+    fn heuristic() -> Self {
+        Self {
+            ll: CodePrices {
+                cost: Vec::new(),
+                fallback: 6 * PRICE_ONE,
+            },
+            ml: CodePrices {
+                cost: Vec::new(),
+                fallback: 6 * PRICE_ONE,
+            },
+            of: CodePrices {
+                cost: Vec::new(),
+                fallback: 5 * PRICE_ONE,
+            },
+            lit: 9 * PRICE_ONE,
+        }
+    }
+
+    /// Price the offset part of a match: FSE code cost + extra bits. A distance
+    /// hitting one of the active repeat offsets uses code 0..=2 (cheap, no extra
+    /// bits); a fresh offset uses code `log2(distance+3)` with that many extras.
+    #[inline]
+    fn offset_price(&self, distance: u32, reps: &[u32; 3], ll: u32) -> u32 {
+        if let Some(code) = rep_match_code(distance, reps, ll) {
+            return self.of.code_cost(code);
+        }
+        let val = distance + 3;
+        let code = 31 - val.leading_zeros();
+        self.of.code_cost(code as u8) + code * PRICE_ONE
+    }
+
+    /// Price the literal-length + match-length FSE codes plus their extra bits.
+    #[inline]
+    fn ll_ml_price(&self, literal_length: u32, match_length: u32) -> u32 {
+        let (lc, lb, _) = ll_code(literal_length);
+        let (mc, mb, _) = ml_code(match_length);
+        self.ll.code_cost(lc) + self.ml.code_cost(mc) + (lb + mb) * PRICE_ONE
+    }
+
+    #[inline]
+    fn lit_run_price(&self, run: u32) -> u32 {
+        self.lit.saturating_mul(run)
+    }
+}
+
+/// If `distance` matches an active repeat offset, return the FSE *offset code*
+/// it encodes to (0, 1, or 2 → offset_value 1, 2, 3). Mirrors the aliasing
+/// rules in [`assign_offset`]: the `literal_length == 0` case shifts the codes.
+#[inline]
+fn rep_match_code(distance: u32, reps: &[u32; 3], ll: u32) -> Option<u8> {
+    if ll > 0 {
+        if distance == reps[0] {
+            Some(0)
+        } else if distance == reps[1] {
+            Some(1)
+        } else if distance == reps[2] {
+            Some(2)
+        } else {
+            None
+        }
+    } else if distance == reps[1] {
+        Some(0)
+    } else if distance == reps[2] {
+        Some(1)
+    } else if reps[0] > 1 && distance == reps[0] - 1 {
+        Some(2)
+    } else {
+        None
+    }
+}
+
+/// Update the repeat-offset ring after a match (mirrors `assign_offset`'s
+/// transitions) and return the new ring. Used to carry rep state along the
+/// optimal-parse DP path.
+fn advance_reps(distance: u32, literal_length: u32, reps: &[u32; 3]) -> [u32; 3] {
+    let mut r = *reps;
+    let _ = assign_offset(distance, literal_length, &mut r);
+    r
+}
+
+/// Price-based optimal parse of `buffer` into a sequence list.
+///
+/// Forward dynamic program: `price[i]` is the cheapest estimated bit cost to
+/// encode `buffer[0..i]`. Each position can be reached by emitting a literal
+/// (advance 1) or a match of some length (advance L). Match candidates come
+/// from the hash chain plus the three active repeat offsets, and every length
+/// from `MIN_MATCH` up to a candidate's max is priced — so the DP can pick a
+/// slightly shorter match that lands on a cheaper (closer or repeated) offset.
+/// Repeat offsets are priced near-free, which is where most of the win over
+/// greedy/lazy parsing comes from (their offset extra bits dominate output).
+///
+/// Returns the chosen sequences (in order) and the final repeat-offset ring.
+///
+/// Invariant block-level inputs (where the block starts, the incoming repeat
+/// ring, and the match-finder knobs) are grouped in [`ParseConfig`] so the same
+/// settings flow through every repricing pass without a long argument list.
+struct ParseConfig {
+    /// First byte of the block within `buffer`; earlier bytes are retained
+    /// history that matches may reference but the block does not re-emit.
+    start: usize,
+    /// Repeat-offset ring entering the block (carried across blocks).
+    init_offsets: [u32; 3],
+    /// Hash-chain depth cap and "good enough" match length for the finder.
+    max_chain: usize,
+    nice_match: usize,
+}
+
+fn optimal_parse(
+    matcher: &mut MatchFinder,
+    buffer: &[u8],
+    cfg: &ParseConfig,
+    model: &PriceModel,
+    block_indexed: bool,
+) -> (Vec<Seq>, [u32; 3]) {
+    let ParseConfig {
+        start,
+        init_offsets,
+        max_chain,
+        nice_match,
+    } = *cfg;
+    let n = buffer.len();
+    if n < start + MIN_MATCH + 1 {
+        return (Vec::new(), init_offsets);
+    }
+
+    // The caller has already indexed the retained history (`[0, start)`). On the
+    // first parse pass we splice in this block's positions lazily as the DP
+    // advances, so the chains never contain positions ahead of the probe (the
+    // standard LZ invariant). Repricing passes reuse the now-complete index.
+    let hash_end = n.saturating_sub(3);
+    let mut next_insert = start;
+
+    // DP arrays are block-relative: index `j` maps to absolute position
+    // `start + j`, so memory stays proportional to the block (not the window).
+    let m = n - start;
+    const INF: u32 = u32::MAX;
+    let mut price: Vec<u32> = vec![INF; m + 1];
+    // Back-pointer: (prev_abs_pos, match_len, match_dist). match_len == 0 → literal.
+    let mut back: Vec<(u32, u32, u32)> = vec![(0, 0, 0); m + 1];
+    let mut reps_at: Vec<[u32; 3]> = vec![init_offsets; m + 1];
+    // Length of the literal run ending at each node on its cheapest path. Used
+    // to (a) price the literal-length FSE code at the following match and (b)
+    // resolve repeat-offset aliasing (the LL==0 case shifts the rep codes).
+    let mut runlen_at: Vec<u32> = vec![0; m + 1];
+    price[0] = 0;
+
+    // Step length sparsely for long matches to bound DP work. Dense up to 128
+    // (where most matches live), then coarser.
+    let push_len = |l: usize, max_l: usize| -> usize {
+        let step = if l < 128 { 1 } else { 32 };
+        let next = l + step;
+        if next > max_l && l < max_l {
+            max_l
+        } else {
+            next
+        }
+    };
+
+    let mut cands: Vec<crate::zstd::matcher::Match> = Vec::new();
+
+    for j in 0..m {
+        let i = start + j; // absolute input position
+
+        // Splice this position into the hash chain before it is probed (first
+        // pass only). Done unconditionally — even for unreachable nodes — so the
+        // chain stays complete and ordered; the match finder only ever looks at
+        // positions strictly before the probe.
+        if !block_indexed {
+            while next_insert <= i {
+                if next_insert < hash_end {
+                    matcher.insert(buffer, next_insert);
+                }
+                next_insert += 1;
+            }
+        }
+
+        let base = price[j];
+        if base == INF {
+            continue;
+        }
+        let cur_reps = reps_at[j];
+
+        // Option A: emit a literal. Carries the running literal-run length so
+        // the next match can price its literal-length FSE code correctly.
+        let lit_cand = base.saturating_add(model.lit_run_price(1));
+        if lit_cand < price[j + 1] {
+            price[j + 1] = lit_cand;
+            back[j + 1] = (i as u32, 0, 0);
+            reps_at[j + 1] = cur_reps;
+            runlen_at[j + 1] = runlen_at[j] + 1;
+        }
+
+        if i + MIN_MATCH > n {
+            continue;
+        }
+        // Actual literal-run length on the cheapest path to `i`. Drives both the
+        // repeat-offset aliasing (LL==0 shifts the rep codes) and the LL FSE
+        // code charged on the emitted sequence.
+        let ll = runlen_at[j];
+        // ML code + ML extra bits + LL code + LL extra bits for this sequence.
+        // The literal *bytes* are already priced step-by-step above, so only the
+        // length codes are charged here.
+        let ll_ml = |l: u32| model.ll_ml_price(ll, l);
+
+        // Option B1: repeat-offset matches at the three active distances.
+        for &d in &cur_reps {
+            if d == 0 || (d as usize) > i {
+                continue;
+            }
+            let mm = matcher.check_repeat_offset(buffer, i, d as usize);
+            if mm >= MIN_MATCH {
+                let max_l = mm.min(n - i);
+                let off = model.offset_price(d, &cur_reps, ll);
+                let next_reps = advance_reps(d, ll, &cur_reps);
+                let mut l = MIN_MATCH;
+                while l <= max_l {
+                    let cost = base.saturating_add(off).saturating_add(ll_ml(l as u32));
+                    if cost < price[j + l] {
+                        price[j + l] = cost;
+                        back[j + l] = (i as u32, l as u32, d);
+                        reps_at[j + l] = next_reps;
+                        runlen_at[j + l] = 0;
+                    }
+                    if l == max_l {
+                        break;
+                    }
+                    l = push_len(l, max_l);
+                }
+            }
+        }
+
+        // Option B2: fresh hash-chain matches.
+        matcher.collect_matches(buffer, i, n, max_chain, nice_match, &mut cands);
+        for c in &cands {
+            let d = c.distance as u32;
+            // Skip candidates that coincide with a repeat offset — already
+            // priced (more cheaply) in B1.
+            if rep_match_code(d, &cur_reps, ll).is_some() {
+                continue;
+            }
+            let max_l = c.length.min(n - i);
+            let off = model.offset_price(d, &cur_reps, ll);
+            let next_reps = advance_reps(d, ll, &cur_reps);
+            let mut l = MIN_MATCH;
+            while l <= max_l {
+                let cost = base.saturating_add(off).saturating_add(ll_ml(l as u32));
+                if cost < price[j + l] {
+                    price[j + l] = cost;
+                    back[j + l] = (i as u32, l as u32, d);
+                    reps_at[j + l] = next_reps;
+                    runlen_at[j + l] = 0;
+                }
+                if l == max_l {
+                    break;
+                }
+                l = push_len(l, max_l);
+            }
+        }
+    }
+
+    // Backtrack to recover the chosen steps, then emit sequences forward.
+    let mut steps: Vec<(u32, u32)> = Vec::new(); // (match_len, match_dist); 0 = literal
+    let mut j = m;
+    while j > 0 {
+        let (prev_abs, mlen, mdist) = back[j];
+        steps.push((mlen, mdist));
+        j = (prev_abs as usize) - start;
+    }
+    steps.reverse();
+
+    let mut sequences: Vec<Seq> = Vec::new();
+    let mut block_offsets = init_offsets;
+    let mut pending_literals: u32 = 0;
+    for (mlen, mdist) in steps {
+        if mlen == 0 {
+            pending_literals += 1;
+            continue;
+        }
+        let offset_value = assign_offset(mdist, pending_literals, &mut block_offsets);
+        sequences.push(Seq {
+            literal_length: pending_literals,
+            match_length: mlen,
+            offset_value,
+        });
+        pending_literals = 0;
+    }
+    // Trailing literals are emitted by the block builder; drop the counter.
+    let _ = pending_literals;
+
+    (sequences, block_offsets)
+}
+
+/// Lowest level at which the optimal parser runs a second, statistics-driven
+/// repricing pass over the block. The first pass uses a flat heuristic model;
+/// the second rebuilds the price model from the actual LL/ML/OF code and
+/// literal-byte statistics and reparses, so prices reflect the entropy coding
+/// the block will actually use. Mirrors zstd's `btultra2` two-pass parse.
+const REPRICE_LEVEL: u8 = 15;
+
+/// Build a statistics-driven [`PriceModel`] from a completed parse's sequences
+/// and the block's literal bytes. The FSE code prices come from the same
+/// normalized-count tables [`build_sequences_section`] / [`pick_table`] would
+/// pick; the literal price is the Huffman entropy of the literal bytes.
+fn build_price_model(buffer: &[u8], start: usize, sequences: &[Seq]) -> PriceModel {
+    // Histogram the LL/ML/OF codes exactly as the sequence section will.
+    let mut ll_hist = [0u32; 36];
+    let mut ml_hist = [0u32; 53];
+    let mut of_hist = [0u32; 32];
+    for s in sequences {
+        let (lc, _, _) = ll_code(s.literal_length);
+        let (mc, _, _) = ml_code(s.match_length);
+        let (oc, _, _) = of_code(s.offset_value);
+        ll_hist[lc as usize] += 1;
+        ml_hist[mc as usize] += 1;
+        of_hist[(oc as usize).min(31)] += 1;
+    }
+    let n = sequences.len() as u32;
+
+    let ll = code_prices_for(&ll_hist, &DEFAULT_LL_COUNTS, DEFAULT_LL_ACCURACY_LOG, 9, n);
+    let of = code_prices_for(&of_hist, &DEFAULT_OF_COUNTS, DEFAULT_OF_ACCURACY_LOG, 8, n);
+    let ml = code_prices_for(&ml_hist, &DEFAULT_ML_COUNTS, DEFAULT_ML_ACCURACY_LOG, 9, n);
+
+    // Literal-byte price: average Huffman code length over the actual literal
+    // bytes of this block (the `[start, end)` tail). Reconstruct the literal
+    // stream from the sequences, build the same tree the literals section would,
+    // and average its code lengths.
+    let all_literals = reconstruct_literals(buffer, start, sequences);
+    let lit = literal_price(&all_literals);
+
+    PriceModel { ll, ml, of, lit }
+}
+
+/// Replay `sequences` over `buffer[start..]` to recover the block's literal
+/// bytes (the bytes not covered by any match). Shared by the price model and
+/// the cost predictor so they always agree with [`finish_compressed_block`].
+fn reconstruct_literals(buffer: &[u8], start: usize, sequences: &[Seq]) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::with_capacity(buffer.len() - start);
+    let mut cursor = start;
+    for s in sequences {
+        let ll = s.literal_length as usize;
+        out.extend_from_slice(&buffer[cursor..cursor + ll]);
+        cursor += ll + s.match_length as usize;
+    }
+    out.extend_from_slice(&buffer[cursor..]);
+    out
+}
+
+/// Pick the normalized FSE counts the encoder would actually emit for a code
+/// stream (custom if it beats predefined, else predefined) and turn them into a
+/// [`CodePrices`]. `al_cap` bounds the custom accuracy log; `n` is the sequence
+/// count (used to size the custom table the way [`pick_table`] does).
+fn code_prices_for(
+    hist: &[u32],
+    default_counts: &[i16],
+    default_al: u8,
+    al_cap: u8,
+    n: u32,
+) -> CodePrices {
+    if n == 0 {
+        return CodePrices::from_counts(default_counts, default_al);
+    }
+    // Mirror pick_table's accuracy-log selection for the custom table.
+    let mut al = al_cap;
+    while al > 5 && (1u32 << al) > n * 4 {
+        al -= 1;
+    }
+    if al < 5 {
+        al = 5;
+    }
+    if let Some(counts) = build_normalised_counts(hist, n, al) {
+        // Compare predicted bitstream cost the way pick_table does; only use the
+        // custom table's prices when it is the one that would be emitted.
+        let pred_custom = predict_fse_bits(&counts, hist, al);
+        let pred_default = predict_fse_bits(default_counts, hist, default_al);
+        let header = encode_fse_table_header(&counts, al);
+        let custom_bytes = (pred_custom / 8 + 1) as usize + header.len();
+        let default_bytes = (pred_default / 8 + 1) as usize;
+        if custom_bytes + 2 < default_bytes {
+            return CodePrices::from_counts(&counts, al);
+        }
+    }
+    CodePrices::from_counts(default_counts, default_al)
+}
+
+/// Average Huffman code length (as `bits << PRICE_SHIFT`) over `literals`,
+/// using the same canonical tree the literals section builds. Falls back to a
+/// flat 8 bits when the alphabet can't be Huffman-coded (tiny/degenerate input).
+fn literal_price(literals: &[u8]) -> u32 {
+    if literals.is_empty() {
+        return 8 * PRICE_ONE;
+    }
+    let freq = histogram(literals);
+    if let Some(lengths) = build_huff_lengths(&freq) {
+        let mut total_bits: u64 = 0;
+        let mut total_syms: u64 = 0;
+        for (b, &f) in freq.iter().enumerate() {
+            if f == 0 {
+                continue;
+            }
+            let len = lengths[b] as u64;
+            total_bits += (f as u64) * len.max(1);
+            total_syms += f as u64;
+        }
+        // Average bits/symbol in fixed point. Clamp to ≥1 bit so the DP never
+        // treats literals as free.
+        if let Some(avg) = (total_bits * PRICE_ONE as u64).checked_div(total_syms) {
+            return (avg as u32).max(PRICE_ONE);
+        }
+    }
+    8 * PRICE_ONE
+}
+
+/// Drive the optimal parser: a first heuristic-priced pass, then (at high
+/// levels) one or more statistics-driven repricing passes. Each repricing pass
+/// rebuilds the price model from the previous pass's sequences and reparses;
+/// the best (smallest predicted body) result wins. Returns the chosen sequences
+/// and final repeat-offset ring.
+fn optimal_parse_2pass(
+    matcher: &mut MatchFinder,
+    buffer: &[u8],
+    cfg: &ParseConfig,
+    reprice_passes: u32,
+) -> (Vec<Seq>, [u32; 3]) {
+    let start = cfg.start;
+    // Pass 1: flat heuristic prices. Splices the current block into the chains
+    // lazily (history was pre-indexed by the caller); later passes reuse them.
+    let mut model = PriceModel::heuristic();
+    let (mut best_seqs, mut best_offsets) = optimal_parse(matcher, buffer, cfg, &model, false);
+    if best_seqs.is_empty() {
+        return (best_seqs, best_offsets);
+    }
+    let mut best_cost = predicted_block_cost(buffer, start, &best_seqs);
+
+    // Repricing passes: rebuild the model from the current best parse and
+    // reparse. Keep iterating while it strictly improves the predicted cost.
+    for _ in 0..reprice_passes {
+        model = build_price_model(buffer, start, &best_seqs);
+        let (seqs, offsets) = optimal_parse(
+            matcher, buffer, cfg, &model, true, // chains already populated by pass 1
+        );
+        if seqs.is_empty() {
+            break;
+        }
+        let cost = predicted_block_cost(buffer, start, &seqs);
+        if cost < best_cost {
+            best_cost = cost;
+            best_seqs = seqs;
+            best_offsets = offsets;
+        } else {
+            break; // no further improvement
+        }
+    }
+
+    (best_seqs, best_offsets)
+}
+
+/// Predict the total compressed body size (in bytes) for a parse, used to pick
+/// the better of two repricing passes. Sums the literals section and sequences
+/// section the encoder would actually emit. Cheap relative to the parse itself.
+fn predicted_block_cost(buffer: &[u8], start: usize, sequences: &[Seq]) -> usize {
+    let all_literals = reconstruct_literals(buffer, start, sequences);
+    let (lit_section, _) = build_literals_section(&all_literals, None);
+    let seq_section = build_sequences_section(sequences);
+    lit_section.len() + seq_section.len()
+}
+
+/// Find the best (distance, length) match at `pos`, mixing repeat-offset
+/// probes with a hash-chain search.
+///
+/// Repeat-offset candidates are checked first: the three slots in
+/// `block_offsets` (per RFC 8478 §3.1.1.5, the most-recent offset is at
+/// index 0). Repeat-offset matches cost only the FSE code 1..=3 in the
+/// offset stream (1 to ~5 bits depending on FSE table) versus the
+/// `floor(log2(distance + 3))` extra bits a fresh offset spends, so we
+/// prefer them over a fresh-offset match of equal length.
+///
+/// The third return value flags whether the chosen match is the most-recent
+/// repeat offset (`offset_value == 1`). That's a useful hint for the lazy
+/// parser: a rep-0 match is so cheap that the lazy probe should require a
+/// larger gain before throwing it away.
+fn best_at(
+    matcher: &MatchFinder,
+    buffer: &[u8],
+    pos: usize,
+    block_offsets: &[u32; 3],
+    max_chain: usize,
+    nice_match: usize,
+) -> (usize, usize, bool) {
+    // Repeat-offset probes. A repeat offset costs only the FSE code (1..=3) in
+    // the offset stream and — crucially — emits NO offset extra bits, whereas
+    // a fresh offset at distance D spends ~log2(D) FSE-code bits PLUS ~log2(D)
+    // extra bits. On real corpora those offset extra bits are the single
+    // largest part of the output, so a repeat match that is several bytes
+    // shorter than the best fresh match is often still the cheaper encoding.
+    let mut rep_len: usize = 0;
+    let mut rep_dist: usize = 0;
+    let mut rep_is_rep1: bool = false;
+    for (i, &d) in block_offsets.iter().enumerate() {
+        let len = matcher.check_repeat_offset(buffer, pos, d as usize);
+        // Prefer earlier rep slots on ties (they encode in fewer bits and
+        // don't perturb the ring).
+        if len > rep_len {
+            rep_len = len;
+            rep_dist = d as usize;
+            rep_is_rep1 = i == 0;
+        }
+    }
+    if rep_len >= nice_match {
+        return (rep_dist, rep_len, rep_is_rep1);
+    }
+
+    // Hash-chain probe (longest fresh match).
+    let fresh = matcher.find_match(buffer, pos, buffer.len(), max_chain, nice_match);
+
+    match fresh {
+        Some(m) if rep_len >= MIN_MATCH => {
+            // Both a repeat and a fresh candidate exist. The fresh match must
+            // beat the repeat by enough length to pay for the offset bits it
+            // spends that the repeat avoids. A fresh offset at distance D costs
+            // roughly `2 * log2(D + 3)` bits more than a repeat; each matched
+            // byte is worth ~6 bits, so require the fresh match to be longer by
+            // at least `2 * log2(D) / 6` bytes.
+            let val = m.distance as u32 + 3;
+            let log2d = 31 - val.leading_zeros();
+            let margin = ((2 * log2d) / 6).max(1) as usize;
+            if m.length >= rep_len + margin {
+                (
+                    m.distance,
+                    m.length,
+                    m.distance == block_offsets[0] as usize,
+                )
+            } else {
+                (rep_dist, rep_len, rep_is_rep1)
+            }
+        }
+        Some(m) => (
+            m.distance,
+            m.length,
+            m.distance == block_offsets[0] as usize,
+        ),
+        None => (rep_dist, rep_len, rep_is_rep1),
+    }
+}
+
+/// Pick the best per-table FSE mode (Predefined or FSE_Compressed) given the
+/// codes used. Returns `(encoder, mode_bits, header_bytes)`. `mode_bits` is
+/// the 2-bit field stored in the Symbol_Compression_Modes byte
+/// (`0b00`=Predefined, `0b10`=FSE_Compressed). `header_bytes` is empty for
+/// Predefined.
+///
+/// We pick FSE_Compressed only when its predicted FSE-bitstream byte count
+/// plus header bytes is smaller than the predefined-table's predicted
+/// bitstream bytes by at least a 4-byte threshold (to avoid noisy wins from
+/// short blocks).
+fn pick_table(
+    codes: &[u8],
+    default_counts: &[i16],
+    default_al: u8,
+    max_al: u8,
+    max_symbol: u16,
+) -> (FseEncoder, u8, Vec<u8>) {
+    let alphabet = (max_symbol as usize) + 1;
+    let mut hist = vec![0u32; alphabet];
+    for &c in codes {
+        if (c as usize) < alphabet {
+            hist[c as usize] += 1;
+        }
+    }
+    let n = codes.len();
+
+    // Predicted bits using predefined distribution.
+    let pred_bits_default = predict_fse_bits(default_counts, &hist, default_al);
+
+    // Pick an accuracy_log for custom: roughly log2(n) but capped.
+    let mut al = max_al;
+    while al > 5 && (1u32 << al) > (n as u32) * 4 {
+        al -= 1;
+    }
+    if al < 5 {
+        al = 5;
+    }
+
+    // Try to build normalised counts.
+    let custom = build_normalised_counts(&hist, n as u32, al);
+    if let Some(counts) = custom {
+        let pred_bits_custom = predict_fse_bits(&counts, &hist, al);
+        let header = encode_fse_table_header(&counts, al);
+        let custom_bytes = (pred_bits_custom / 8 + 1) as usize + header.len();
+        let default_bytes = (pred_bits_default / 8 + 1) as usize;
+        // Threshold: only switch to custom if it saves at least 2 bytes (to
+        // pay for noise in the estimates without being too greedy).
+        if custom_bytes + 2 < default_bytes {
+            let enc = FseEncoder::from_normalized(&counts, al);
+            return (enc, 0b10, header);
+        }
+    }
+    let predef_enc = FseEncoder::from_normalized(default_counts, default_al);
+    (predef_enc, 0b00, Vec::new())
+}
+
+/// Predict the bit count of an FSE bitstream over `codes_hist` (per-code
+/// occurrence counts) under the distribution given by `counts` /
+/// `accuracy_log`.
+///
+/// For each code `s` with count `n_s` occurrences and normalised count
+/// `c_s`, the average FSE step uses `accuracy_log - floor(log2(c_s))` bits
+/// (with `c_s = -1` treated as a single state always reading
+/// `accuracy_log` bits). We just sum that across all occurrences.
+fn predict_fse_bits(counts: &[i16], hist: &[u32], accuracy_log: u8) -> u64 {
+    let mut total: u64 = 0;
+    for s in 0..hist.len().min(counts.len()) {
+        let n = hist[s] as u64;
+        if n == 0 {
+            continue;
+        }
+        let c = counts[s];
+        let bits = if c == -1 || c == 1 {
+            accuracy_log as u64
+        } else if c > 1 {
+            let log2 = 31u32 - (c as u32).leading_zeros();
+            (accuracy_log as u64).saturating_sub(log2 as u64)
+        } else {
+            // Code present in the stream but has count 0 in distribution —
+            // can't actually be FSE-encoded. Return a huge cost.
+            return u64::MAX;
+        };
+        total += n * bits;
+    }
+    total
+}
+
+/// Are all bytes of `s` the same value? Used to detect RLE_Block opportunities.
+fn all_same(s: &[u8]) -> bool {
+    if s.is_empty() {
+        return true;
+    }
+    let first = s[0];
+    s.iter().all(|&b| b == first)
+}
+
+/// One LZ77 sequence after repeat-offset assignment. `offset_value` is the
+/// number the FSE/extra-bits encoder will emit — either `distance + 3` for a
+/// fresh offset, or `1..=3` aliasing one of the three previous offsets.
+#[derive(Clone, Copy, Debug)]
+struct Seq {
+    literal_length: u32,
+    match_length: u32,
+    offset_value: u32,
+}
+
+/// Build a Raw_Literals_Block section: literal-section header + raw bytes.
+fn build_raw_literals_section_one(literals: &[u8]) -> Vec<u8> {
+    let regen = literals.len();
+    let mut out = Vec::with_capacity(3 + regen);
+    // Raw_Literals_Block = type 0. Choose Size_Format to fit `regen`.
+    if regen < 32 {
+        // 1-byte header: SF=00, type=00. Size in upper 5 bits.
+        let hdr = (regen as u8) << 3;
+        out.push(hdr);
+    } else if regen < 4096 {
+        // 2-byte header: SF=01, 12-bit regen.
+        let byte0 = (((regen & 0xF) as u8) << 4) | (0b01 << 2);
+        let byte1 = (regen >> 4) as u8;
+        out.push(byte0);
+        out.push(byte1);
+    } else {
+        // 3-byte header: SF=11, 20-bit regen.
+        let byte0 = (((regen & 0xF) as u8) << 4) | (0b11 << 2);
+        let byte1 = ((regen >> 4) & 0xFF) as u8;
+        let byte2 = ((regen >> 12) & 0xFF) as u8;
+        out.push(byte0);
+        out.push(byte1);
+        out.push(byte2);
+    }
+    out.extend_from_slice(literals);
+    out
+}
+
+/// Build the literals section, choosing the smallest of: Compressed
+/// (Block_Type=10, fresh Huffman tree), Treeless (Block_Type=11, reusing
+/// `prev_lengths`), or Raw (Block_Type=00). Returns `(section_bytes, new_huff_lengths)`
+/// where `new_huff_lengths` is `Some` iff the picked section carries — or
+/// reuses — a Huffman tree (i.e. the next block could use Treeless from it).
+fn build_literals_section(
+    literals: &[u8],
+    prev_lengths: Option<&HuffLengths>,
+) -> (Vec<u8>, Option<HuffLengths>) {
+    let regen = literals.len();
+
+    let mut best: Option<(Vec<u8>, Option<HuffLengths>)> = None;
+    let raw_len = raw_literals_section_len(regen);
+
+    // Helper: keep the smallest candidate so far.
+    let take_candidate =
+        |section: Vec<u8>,
+         lengths: Option<HuffLengths>,
+         current: &mut Option<(Vec<u8>, Option<HuffLengths>)>| {
+            if section.len() < raw_len
+                && current
+                    .as_ref()
+                    .map(|(b, _)| section.len() < b.len())
+                    .unwrap_or(true)
+            {
+                *current = Some((section, lengths));
+            }
+        };
+
+    if regen >= 32 {
+        // Try Treeless (reuse) if we have a previous tree compatible with the
+        // current literal alphabet.
+        if let Some(prev) = prev_lengths {
+            let mut compatible = true;
+            for &b in literals {
+                if prev[b as usize] == 0 {
+                    compatible = false;
+                    break;
+                }
+            }
+            if compatible
+                && let Some(section) = try_build_huffman_literals_section_with(
+                    literals, prev, /* fresh_tree = */ false,
+                )
+            {
+                take_candidate(section, Some(*prev), &mut best);
+            }
+        }
+        // Try fresh tree. This also tells us the "new" tree for chaining.
+        let freq = histogram(literals);
+        if let Some(lengths) = build_huff_lengths(&freq)
+            && let Some(section) = try_build_huffman_literals_section_with(
+                literals, &lengths, /* fresh_tree = */ true,
+            )
+        {
+            take_candidate(section, Some(lengths), &mut best);
+        }
+    }
+
+    if let Some((section, lengths)) = best {
+        (section, lengths)
+    } else {
+        (build_raw_literals_section_one(literals), None)
+    }
+}
+
+/// Compute the byte size a Raw_Literals_Block section will take for `regen`
+/// bytes (header + payload).
+fn raw_literals_section_len(regen: usize) -> usize {
+    let header = if regen < 32 {
+        1
+    } else if regen < 4096 {
+        2
+    } else {
+        3
+    };
+    header + regen
+}
+
+/// Try building a literals section using a Huffman tree.
+///
+/// When `fresh_tree=true`, emits a Compressed_Literals_Block (Block_Type=10)
+/// whose payload starts with the tree description. When `fresh_tree=false`,
+/// emits a Treeless_Literals_Block (Block_Type=11): no tree bytes; the
+/// decoder is expected to reuse the previously transmitted tree (whose
+/// lengths must equal `lengths`). The caller is responsible for ensuring the
+/// previous-block tree is compatible with all bytes in `literals` and that
+/// at least one Compressed_Literals_Block has preceded this one in the
+/// stream.
+///
+/// Returns `Some(section_bytes)` if successful, or `None` if a structural
+/// limit is exceeded (alphabet too large for the direct nibble weight
+/// encoding, regen/comp size beyond 18 bits, etc.).
+fn try_build_huffman_literals_section_with(
+    literals: &[u8],
+    lengths: &HuffLengths,
+    fresh_tree: bool,
+) -> Option<Vec<u8>> {
+    let regen = literals.len();
+    if regen == 0 {
+        return None;
+    }
+    if regen > (1 << 18) - 1 {
+        return None; // Exceeds the SF=11 18-bit field.
+    }
+    let enc = build_huff_encoder(lengths);
+    // Compute or skip the tree-description bytes depending on `fresh_tree`.
+    // When emitting a fresh tree we choose the smaller of two serialisations:
+    //   - direct nibble-packed weights (only valid for ≤ 128 weights), and
+    //   - FSE-compressed weights (mandatory above 128 weights, and often
+    //     smaller for large skewed alphabets even below the cap).
+    let tree_bytes: Vec<u8> = if fresh_tree {
+        let (weights, _max_num_bits) = lengths_to_weights(lengths);
+        let direct: Option<Vec<u8>> = if weights.len() <= 128 {
+            Some(encode_huff_tree_direct(&weights))
+        } else {
+            None
+        };
+        let fse = encode_huff_tree_fse(&weights);
+        match (direct, fse) {
+            (Some(d), Some(f)) => {
+                if f.len() < d.len() {
+                    f
+                } else {
+                    d
+                }
+            }
+            (Some(d), None) => d,
+            (None, Some(f)) => f,
+            (None, None) => return None, // alphabet too large for either path
+        }
+    } else {
+        Vec::new()
+    };
+
+    // Quick reject: bits prediction + tree overhead vs. raw size.
+    let mut freq = [0u32; 256];
+    for &b in literals {
+        freq[b as usize] += 1;
+        // While iterating, also catch the "byte not in this tree" case for
+        // Treeless mode — the caller checked but be defensive.
+        if !fresh_tree && lengths[b as usize] == 0 {
+            return None;
+        }
+    }
+    let pred_bits = predicted_bits(lengths, &freq);
+    let est_payload = pred_bits.div_ceil(8) as usize + tree_bytes.len() + 8;
+    if est_payload >= regen + 3 {
+        return None;
+    }
+
+    // Encode the literal stream(s) and assemble the payload.
+    let (use_4_stream, streams): (bool, Vec<Vec<u8>>) = if regen <= 1023 {
+        (false, vec![encode_huff_stream(&enc, literals)])
+    } else {
+        let (s1, s2, s3, s4) = encode_huff_4streams(&enc, literals);
+        (true, vec![s1, s2, s3, s4])
+    };
+
+    let stream_total: usize = streams.iter().map(|s| s.len()).sum();
+    let jump_table_len = if use_4_stream { 6 } else { 0 };
+    let mut payload = Vec::with_capacity(tree_bytes.len() + jump_table_len + stream_total);
+    payload.extend_from_slice(&tree_bytes);
+    if use_4_stream {
+        let l1 = streams[0].len();
+        let l2 = streams[1].len();
+        let l3 = streams[2].len();
+        if l1 > 0xFFFF || l2 > 0xFFFF || l3 > 0xFFFF {
+            return None;
+        }
+        payload.push((l1 & 0xFF) as u8);
+        payload.push(((l1 >> 8) & 0xFF) as u8);
+        payload.push((l2 & 0xFF) as u8);
+        payload.push(((l2 >> 8) & 0xFF) as u8);
+        payload.push((l3 & 0xFF) as u8);
+        payload.push(((l3 >> 8) & 0xFF) as u8);
+        for s in &streams {
+            payload.extend_from_slice(s);
+        }
+    } else {
+        payload.extend_from_slice(&streams[0]);
+    }
+
+    let comp_size = payload.len();
+
+    // Pick Size_Format / header layout.
+    let (sf, header_bytes): (u8, usize) = if !use_4_stream {
+        if regen >= 1024 || comp_size >= 1024 {
+            return None;
+        }
+        (0b00, 3)
+    } else if regen < 1024 && comp_size < 1024 {
+        (0b01, 3)
+    } else if regen < 16384 && comp_size < 16384 {
+        (0b10, 4)
+    } else if regen < (1 << 18) && comp_size < (1 << 18) {
+        (0b11, 5)
+    } else {
+        return None;
+    };
+
+    let lit_block_type: u8 = if fresh_tree { 0b10 } else { 0b11 };
+    let lhd_low_4_bits = lit_block_type | (sf << 2); // bits 0..3 of byte 0.
+
+    let mut out = Vec::with_capacity(header_bytes + comp_size);
+    match (sf, header_bytes) {
+        (0b00, 3) | (0b01, 3) => {
+            // 24-bit field: [LHD low 4 = type+sf][regen 10][comp 10] = 24 bits.
+            // Layout (decoder formula):
+            //   byte0 = lhd_low_4 | ((regen & 0xF) << 4)
+            //   byte1 = (regen >> 4) | ((comp & 0x3) << 6)
+            //   byte2 = (comp >> 2)
+            let b0 = lhd_low_4_bits | (((regen & 0xF) as u8) << 4);
+            let b1 = ((regen >> 4) as u8 & 0x3F) | (((comp_size & 0x3) as u8) << 6);
+            let b2 = (comp_size >> 2) as u8;
+            out.push(b0);
+            out.push(b1);
+            out.push(b2);
+        }
+        (0b10, 4) => {
+            // 32-bit field: [LHD low 4][regen 14][comp 14].
+            //   byte0 = lhd_low_4 | ((regen & 0xF) << 4)
+            //   byte1 = (regen >> 4) & 0xFF
+            //   byte2 = ((regen >> 12) & 0x3) | ((comp & 0x3F) << 2)
+            //   byte3 = (comp >> 6)
+            let b0 = lhd_low_4_bits | (((regen & 0xF) as u8) << 4);
+            let b1 = ((regen >> 4) & 0xFF) as u8;
+            let b2 = (((regen >> 12) & 0x3) as u8) | (((comp_size & 0x3F) as u8) << 2);
+            let b3 = (comp_size >> 6) as u8;
+            out.push(b0);
+            out.push(b1);
+            out.push(b2);
+            out.push(b3);
+        }
+        (0b11, 5) => {
+            // 40-bit field: [LHD low 4][regen 18][comp 18].
+            // bits = byte0 | (byte1<<8) | (byte2<<16) | (byte3<<24) | (byte4<<32)
+            // regen = (bits >> 4) & 0x3FFFF
+            // comp  = (bits >> 22) & 0x3FFFF
+            let bits: u64 = (lhd_low_4_bits as u64)
+                | ((regen as u64 & 0x3_FFFF) << 4)
+                | ((comp_size as u64 & 0x3_FFFF) << 22);
+            out.push((bits & 0xFF) as u8);
+            out.push(((bits >> 8) & 0xFF) as u8);
+            out.push(((bits >> 16) & 0xFF) as u8);
+            out.push(((bits >> 24) & 0xFF) as u8);
+            out.push(((bits >> 32) & 0xFF) as u8);
+        }
+        _ => unreachable!(),
+    }
+    out.extend_from_slice(&payload);
+    Some(out)
+}
+
+/// Map an LZ77 (distance, literal_length) into the encoded `offset_value`
+/// the bitstream will carry, updating the per-block repeat-offset ring per
+/// RFC 8478 §3.1.1.5 ("Repeat Offsets").
+///
+/// For a distance equal to one of the three most recent offsets, we emit a
+/// code in 1..=3 — much shorter than `distance + 3` for any meaningful
+/// distance. The special case `LL == 0` makes code 1 alias the second offset
+/// (saving the slot when literal-less back-references repeat).
+fn assign_offset(distance: u32, literal_length: u32, prev: &mut [u32; 3]) -> u32 {
+    debug_assert!(distance > 0);
+    if literal_length > 0 {
+        // Normal case.
+        if distance == prev[0] {
+            // No history change.
+            return 1;
+        }
+        if distance == prev[1] {
+            prev.swap(0, 1);
+            return 2;
+        }
+        if distance == prev[2] {
+            // [prev[2], prev[0], prev[1]]
+            let tmp = prev[2];
+            prev[2] = prev[1];
+            prev[1] = prev[0];
+            prev[0] = tmp;
+            return 3;
+        }
+    } else {
+        // LL == 0: codes shift by one.
+        //   code 1 → prev[1]
+        //   code 2 → prev[2]
+        //   code 3 → prev[0] - 1
+        if distance == prev[1] {
+            prev.swap(0, 1);
+            return 1;
+        }
+        if distance == prev[2] {
+            let tmp = prev[2];
+            prev[2] = prev[1];
+            prev[1] = prev[0];
+            prev[0] = tmp;
+            return 2;
+        }
+        if prev[0] > 1 && distance == prev[0] - 1 {
+            prev[2] = prev[1];
+            prev[1] = prev[0];
+            prev[0] = distance;
+            return 3;
+        }
+    }
+    // No match → encode as a "literal" offset (distance + 3) and push it.
+    prev[2] = prev[1];
+    prev[1] = prev[0];
+    prev[0] = distance;
+    distance + 3
+}
+
+impl Default for Encoder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl RawEncoder for Encoder {
+    fn raw_encode(&mut self, input: &[u8], output: &mut [u8]) -> Result<RawProgress, Error> {
+        let mut consumed = 0usize;
+        let mut written = 0usize;
+
+        loop {
+            match self.state {
+                State::Accepting => {
+                    // Lazily emit the frame header.
+                    if !self.header_written {
+                        self.write_frame_header();
+                        self.header_written = true;
+                    }
+                    // Accept input up to BLOCK_SIZE.
+                    let space = BLOCK_SIZE - self.pending.len();
+                    let take = core::cmp::min(space, input.len() - consumed);
+                    if take > 0 {
+                        self.pending
+                            .extend_from_slice(&input[consumed..consumed + take]);
+                        consumed += take;
+                    }
+                    if self.pending.len() == BLOCK_SIZE {
+                        // Flush a non-final block.
+                        self.flush_block(false);
+                        self.state = State::Draining { last: false };
+                    } else if !self.out_buf.is_empty() {
+                        // We have header bytes pending; drain them.
+                        self.state = State::Draining { last: false };
+                    } else {
+                        return Ok(RawProgress {
+                            consumed,
+                            written,
+                            done: false,
+                        });
+                    }
+                }
+                State::Draining { last } => {
+                    let drained = self.drain_into(output, &mut written);
+                    if !drained {
+                        return Ok(RawProgress {
+                            consumed,
+                            written,
+                            done: false,
+                        });
+                    }
+                    if last {
+                        self.state = State::Done;
+                    } else {
+                        self.state = State::Accepting;
+                    }
+                }
+                State::Done => {
+                    return Ok(RawProgress {
+                        consumed,
+                        written,
+                        done: false,
+                    });
+                }
+            }
+        }
+    }
+
+    fn raw_finish(&mut self, output: &mut [u8]) -> Result<RawProgress, Error> {
+        let mut written = 0usize;
+
+        loop {
+            match self.state {
+                State::Accepting => {
+                    if !self.header_written {
+                        self.write_frame_header();
+                        self.header_written = true;
+                    }
+                    // Emit the final block (carries Last_Block = 1).
+                    if self.pending.is_empty() {
+                        // Empty last block (Raw_Block, size 0).
+                        Self::push_block_header(&mut self.out_buf, 0, 0, true);
+                    } else {
+                        self.flush_block(true);
+                    }
+                    self.state = State::Draining { last: true };
+                }
+                State::Draining { last } => {
+                    let drained = self.drain_into(output, &mut written);
+                    if !drained {
+                        return Ok(RawProgress {
+                            consumed: 0,
+                            written,
+                            done: false,
+                        });
+                    }
+                    if last {
+                        self.state = State::Done;
+                    } else {
+                        self.state = State::Accepting;
+                    }
+                }
+                State::Done => {
+                    return Ok(RawProgress {
+                        consumed: 0,
+                        written,
+                        done: true,
+                    });
+                }
+            }
+        }
+    }
+
+    fn raw_reset(&mut self) {
+        self.state = State::Accepting;
+        self.history.clear();
+        self.pending.clear();
+        self.out_buf.clear();
+        self.out_idx = 0;
+        self.matcher = MatchFinder::new(BLOCK_SIZE);
+        self.header_written = false;
+        self.prev_offsets = [1, 4, 8];
+        self.prev_huff_lengths = None;
+    }
+}

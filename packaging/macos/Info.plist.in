@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template for Baler.app/Contents/Info.plist. The baler-engine `packaging` example
+     writes Info.plist from it, replacing the @FILE_TYPES@ line with the document and imported
+     types; build-app.sh replaces @VERSION@ and @BUILD@. No NSServices: Finder actions ship as
+     Quick Actions (packaging/macos/quick-actions), which need no service-provider code. -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>Baler</string>
+	<key>CFBundleName</key>
+	<string>Baler</string>
+	<key>CFBundleExecutable</key>
+	<string>baler</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.amazynk.Baler</string>
+	<key>CFBundleIconFile</key>
+	<string>baler</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleSignature</key>
+	<string>????</string>
+	<key>CFBundleShortVersionString</key>
+	<string>@VERSION@</string>
+	<key>CFBundleVersion</key>
+	<string>@BUILD@</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>11.0</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSSupportsAutomaticGraphicsSwitching</key>
+	<true/>
+	<key>NSRequiresAquaSystemAppearance</key>
+	<false/>
+	<key>NSHumanReadableCopyright</key>
+	<string>baler contributors. GPL-3.0-or-later.</string>
+	<!-- @FILE_TYPES@ -->
+</dict>
+</plist>

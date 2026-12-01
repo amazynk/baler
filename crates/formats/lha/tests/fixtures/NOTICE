@@ -1,0 +1,6 @@
+Archives from lhasa's test suite, https://github.com/fragglet/lhasa (test/archives, master,
+unmodified; renamed <directory>-<file>). License: ISC, Copyright (c) 2011-2025 Simon Howard.
+They were written by the historical tools named in the prefix (ExpLZH 7.23, LArc 3.33, LHA
+for Unix 1.14i, Amiga LHA 1.22/2.12, OS/2 LHA 2.08, OS-9/68k LHa 2.01, UNLHA32, PMarc 1.24
+and 2, LHark 0.4d). `generated-lzs.lzs` is lhasa's test/archives/generated/lzs/lzs.lzs.
+Expected contents were checked with The Unarchiver 1.10 (unar) where it supports the method.

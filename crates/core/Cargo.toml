@@ -1,0 +1,19 @@
+[package]
+name = "baler-core"
+description = "Core types and traits for the baler archiver"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+chardetng.workspace = true
+crc32fast.workspace = true
+encoding_rs.workspace = true
+jiff.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+unicode-normalization.workspace = true
+
+[lints]
+workspace = true

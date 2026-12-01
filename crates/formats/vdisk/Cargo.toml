@@ -1,0 +1,20 @@
+[package]
+name = "baler-format-vdisk"
+description = "VMDK, VDI and QCOW2 virtual disks for baler (the disk inside, as a volume)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-codec-zstd.workspace = true
+baler-core.workspace = true
+baler-format-volume = { path = "../volume" }
+flate2.workspace = true
+
+[dev-dependencies]
+flate2.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true
