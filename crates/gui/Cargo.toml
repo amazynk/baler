@@ -70,7 +70,7 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = ["N
 # build fails. The version must be the one Slint uses (see `slint` in the workspace
 # Cargo.toml): a different one is built as a second copy, with only this feature.
 [target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
-fontique = { version = "0.11.1", default-features = false, features = ["fontconfig-dlopen"] }
+fontique = { version = "0.13.0", default-features = false, features = ["fontconfig-dlopen"] }
 
 [dev-dependencies]
 zip.workspace = true
