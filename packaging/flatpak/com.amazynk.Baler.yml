@@ -1,0 +1,70 @@
+# Flatpak manifest for baler. Build (from the repository root):
+#
+#   packaging/flatpak/prepare.sh            # vendors crates + pins the Rust toolchain
+#   flatpak-builder --user --install --force-clean build-flatpak \
+#       packaging/build/flatpak/com.amazynk.Baler.yml
+#
+# flatpak-builder builds offline, so every input is a checksummed source:
+#  * the exact nightly from rust-toolchain.toml as a static.rust-lang.org tarball (the
+#    Flathub rust-stable/rust-nightly SDK extensions cannot be pinned to a date);
+#  * all crates via cargo-sources.json from flatpak-cargo-generator (Cargo.lock).
+# prepare.sh fills @SOURCE_DIR@ / @RUST_DATE@ / @RUST_ARCH@ / @RUST_SHA256@ and writes the result plus
+# cargo-sources.json to packaging/build/flatpak/. For Flathub, commit the generated
+# manifest and cargo-sources.json to the Flathub repo instead, with the `dir` source
+# replaced by a `git` source (url + tag + commit) and one toolchain `archive` entry per
+# architecture (`only-arches: [x86_64]`, `only-arches: [aarch64]`).
+#
+# Community: https://amazynk.com/discord  (also in the AppStream metainfo)
+app-id: com.amazynk.Baler
+runtime: org.freedesktop.Platform
+runtime-version: "24.08"
+sdk: org.freedesktop.Sdk
+command: baler
+finish-args:
+  # Display: Wayland first, X11 only when no Wayland compositor is running.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  # GPU rendering (wgpu: Vulkan/GL); the software renderer is the fallback.
+  - --device=dri
+  # An archive manager must read archives and write extracted files next to them anywhere
+  # (other disks under /mnt, /media, /run/media, network mounts); file-manager context menus
+  # pass host paths, and the document portal only exposes the selected file, never its
+  # directory, so "Extract here" could not work through portals. Hence full host access
+  # (excluding /usr etc., which flatpak never exposes writable).
+  - --filesystem=host
+  # Open/save dialogs and "open folder" use xdg-desktop-portal (rfd/ashpd), which is
+  # always reachable; no extra --talk-name needed.
+build-options:
+  append-path: /run/build/baler/rust/bin
+  env:
+    CARGO_HOME: /run/build/baler/cargo
+    CARGO_NET_OFFLINE: "true"
+    RUST_FONTCONFIG_DLOPEN: "1"
+modules:
+  - name: baler
+    buildsystem: simple
+    build-commands:
+      - ./rust-dist/install.sh --prefix=/run/build/baler/rust --disable-ldconfig
+          --components=rustc,cargo,rust-std-@RUST_ARCH@-unknown-linux-gnu
+      # rust-toolchain.toml would make rustup look for the pinned channel; there is no
+      # rustup here, cargo from the tarball above is that exact toolchain.
+      - rm -f rust-toolchain.toml
+      - cargo --offline build --release --locked -p baler-cli
+      # The self-extractor stub for `baler c --sfx`, next to baler in /app/bin.
+      - cargo --offline build --profile sfx --locked -p baler-sfx-stub
+      - install -m755 target/sfx/baler-sfx target/release/baler-sfx
+      - packaging/linux/stage.sh --bin-dir target/release --dest / --prefix /app
+          --no-context-menus
+    sources:
+      - type: dir
+        path: "@SOURCE_DIR@"
+        skip:
+          - target
+          - packaging/build
+          - bench-data
+      - type: archive
+        dest: rust-dist
+        url: https://static.rust-lang.org/dist/@RUST_DATE@/rust-nightly-@RUST_ARCH@-unknown-linux-gnu.tar.xz
+        sha256: "@RUST_SHA256@"
+      - cargo-sources.json

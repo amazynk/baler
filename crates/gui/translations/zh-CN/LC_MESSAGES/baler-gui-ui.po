@@ -1,0 +1,1764 @@
+# Chinese (Simplified) translation of baler-gui.
+# This file is distributed under the same license as baler (GPL-3.0-or-later).
+msgid ""
+msgstr ""
+"Project-Id-Version: baler-gui 0.1.0\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: crates/gui/src/browsing.rs:713
+msgid ", packed to {}"
+msgstr "，压缩后 {}"
+
+#: crates/gui/src/browsing.rs:1081 crates/gui/src/browsing.rs:1150
+msgid ", skipped {} unsafe"
+msgstr "，跳过 {} 个不安全项"
+
+#: crates/gui/src/format.rs:62
+msgid "1 s left"
+msgstr "剩余 1 秒"
+
+#: crates/gui/src/browsing.rs:865 crates/gui/src/panes.rs:89
+msgid "A folder. Press Enter to open it."
+msgstr "文件夹。按 Enter 键打开。"
+
+#: crates/gui/ui/app.slint:535
+msgid "A report was saved on this computer. It holds the version, the system and where baler stopped, but no file names or archive contents. Nothing is sent: to report the crash, copy it into a new issue."
+msgstr "报告已保存在此计算机上，其中包含版本、系统以及 baler 停止的位置，但不含文件名或压缩包内容。不会发送任何内容：如需报告崩溃，请将其复制到新的问题中。"
+
+#: crates/gui/ui/settings.slint:77
+msgid "Accent colour"
+msgstr "强调色"
+
+#: crates/gui/ui/browse.slint:499
+msgid "Add"
+msgstr "添加"
+
+#: crates/gui/ui/app.slint:209 crates/gui/src/browsing.rs:70
+msgid "Add files…"
+msgstr "添加文件…"
+
+#: crates/gui/src/browsing.rs:1263
+msgid "Add to the archive"
+msgstr "添加到压缩包"
+
+#: crates/gui/src/browsing.rs:1296
+msgid "Adding cancelled"
+msgstr "已取消添加"
+
+#: crates/gui/src/browsing.rs:1275
+msgid "Adding {} to {}"
+msgstr "正在将 {0} 添加到 {1}"
+
+#: crates/gui/ui/browse.slint:1215
+msgid "Add…"
+msgstr "添加…"
+
+#: crates/gui/ui/settings.slint:248
+msgid "Advanced"
+msgstr "高级"
+
+#: crates/gui/ui/settings.slint:188
+msgid "After a crash, baler offers the report it saved on this computer, to copy into an issue. Nothing is ever sent by itself."
+msgstr "崩溃后，baler 会提供它保存在此计算机上的报告，供您复制到问题中。绝不会自动发送任何内容。"
+
+#: crates/gui/src/dialogs.rs:32
+msgid "All files"
+msgstr "所有文件"
+
+#: crates/gui/src/browsing.rs:868
+msgid "An archive inside this one. Open it like a folder."
+msgstr "此压缩包内的压缩包。可像文件夹一样打开。"
+
+#: crates/gui/ui/settings.slint:108
+msgid "Animations"
+msgstr "动画"
+
+#: crates/gui/ui/settings.slint:248
+msgid "Appearance"
+msgstr "外观"
+
+#: crates/gui/src/format.rs:113
+msgid "Apr"
+msgstr "4月"
+
+#: crates/gui/ui/app.slint:196
+msgid "Archive"
+msgstr "压缩包"
+
+#: crates/gui/ui/app.slint:397 crates/gui/ui/app.slint:420
+msgid "Archive comment"
+msgstr "压缩包注释"
+
+#: crates/gui/ui/browse.slint:1371
+msgid "Archive inside this one"
+msgstr "内嵌压缩包"
+
+#: crates/gui/src/format.rs:280
+msgid "Archive · opens like a folder"
+msgstr "压缩包 · 可像文件夹一样打开"
+
+#: crates/gui/src/browsing.rs:782 crates/gui/src/dialogs.rs:31
+msgid "Archives"
+msgstr "压缩包"
+
+#: crates/gui/src/format.rs:221
+msgid "Audio"
+msgstr "音频"
+
+#: crates/gui/src/format.rs:117
+msgid "Aug"
+msgstr "8月"
+
+#: crates/gui/ui/settings.slint:213
+msgid "Automatic"
+msgstr "自动"
+
+#: crates/gui/ui/settings.slint:208
+msgid "Automatic draws with the GPU and switches to software drawing when the GPU can't be used (no driver, virtual machines, remote desktop). Takes effect the next time baler starts."
+msgstr "“自动”使用 GPU 绘制，在 GPU 无法使用时（没有驱动、虚拟机、远程桌面）改用软件绘制。下次启动 baler 时生效。"
+
+#: crates/gui/ui/widgets.slint:211
+msgid "Back"
+msgstr "后退"
+
+#: crates/gui/src/create.rs:276
+msgid "Balanced"
+msgstr "均衡"
+
+#: crates/gui/src/panes.rs:560
+msgid "Binary"
+msgstr "二进制"
+
+#: crates/gui/src/panes.rs:555
+msgid "Binary · showing the first {}"
+msgstr "二进制 · 显示前 {}"
+
+#: crates/gui/ui/settings.slint:78
+msgid "Buttons, selection and progress."
+msgstr "按钮、选中项和进度条。"
+
+#: crates/gui/ui/action.slint:49 crates/gui/ui/app.slint:358 crates/gui/ui/app.slint:379 crates/gui/ui/app.slint:391
+msgid "Cancel"
+msgstr "取消"
+
+#: crates/gui/src/errors.rs:51 crates/gui/src/panes.rs:271
+msgid "Cancelled"
+msgstr "已取消"
+
+#: crates/gui/ui/app.slint:499
+msgid "Checksum progress"
+msgstr "校验和进度"
+
+#: crates/gui/src/browsing.rs:759
+msgid "Checksum stored · Test to verify it"
+msgstr "已存储校验和 · 测试以验证"
+
+#: crates/gui/ui/app.slint:485
+msgid "Checksums"
+msgstr "校验和"
+
+#: crates/gui/src/panes.rs:305
+msgid "Checksums copied"
+msgstr "校验和已复制"
+
+#: crates/gui/ui/app.slint:219 crates/gui/ui/browse.slint:947 crates/gui/src/browsing.rs:68
+msgid "Checksums…"
+msgstr "校验和…"
+
+#: crates/gui/src/browsing.rs:1001
+msgid "Choose files to compress"
+msgstr "选择要压缩的文件"
+
+#: crates/gui/ui/browse.slint:436 crates/gui/ui/browse.slint:458
+msgid "Choose where to extract"
+msgstr "选择解压位置"
+
+#: crates/gui/ui/browse.slint:286
+msgid "Clear the search"
+msgstr "清除搜索"
+
+#: crates/gui/ui/action.slint:50 crates/gui/ui/app.slint:480 crates/gui/ui/app.slint:529 crates/gui/ui/app.slint:580
+msgid "Close"
+msgstr "关闭"
+
+#: crates/gui/ui/titlebar.slint:154
+msgid "Close tab"
+msgstr "关闭标签页"
+
+#: crates/gui/ui/app.slint:190 crates/gui/ui/titlebar.slint:104
+msgid "Close window"
+msgstr "关闭窗口"
+
+#: crates/gui/ui/settings.slint:92
+msgid "Comfortable"
+msgstr "舒适"
+
+#: crates/gui/ui/app.slint:238 crates/gui/src/browsing.rs:80
+msgid "Comfortable rows"
+msgstr "舒适行距"
+
+#: crates/gui/src/window.rs:363
+msgid "Command copied"
+msgstr "命令已复制"
+
+#: crates/gui/ui/browse.slint:1210 crates/gui/src/panes.rs:162
+msgid "Comment"
+msgstr "注释"
+
+#: crates/gui/src/panes.rs:489
+msgid "Comment saved"
+msgstr "注释已保存"
+
+#: crates/gui/ui/settings.slint:92
+msgid "Compact"
+msgstr "紧凑"
+
+#: crates/gui/ui/settings.slint:87
+msgid "Compact also shows packed size and ratio."
+msgstr "紧凑模式还会显示压缩后大小和压缩率。"
+
+#: crates/gui/ui/app.slint:242 crates/gui/src/browsing.rs:79
+msgid "Compact rows"
+msgstr "紧凑行距"
+
+#: crates/gui/ui/create.slint:363
+msgid "Compare all formats"
+msgstr "比较所有格式"
+
+#: crates/gui/ui/create.slint:384
+msgid "Compare all {} formats"
+msgstr "比较全部 {} 种格式"
+
+#: crates/gui/ui/create.slint:555
+msgid "Compress"
+msgstr "压缩"
+
+#: crates/gui/src/create.rs:171
+msgid "Compress {}"
+msgstr "压缩 {}"
+
+#: crates/gui/src/create.rs:176
+msgid "Compress {} item"
+msgid_plural "Compress {} items"
+msgstr[0] "压缩 {} 项"
+
+#: crates/gui/src/actions.rs:43
+msgid "Compressing to .{}"
+msgstr "正在压缩为 .{}"
+
+#: crates/gui/src/create.rs:459 crates/gui/src/screenshot.rs:463
+msgid "Compressing to {}"
+msgstr "正在压缩到 {}"
+
+#: crates/gui/src/create.rs:482
+msgid "Compression cancelled"
+msgstr "压缩已取消"
+
+#: crates/gui/src/browsing.rs:913
+msgid "Contains"
+msgstr "包含"
+
+#: crates/gui/src/browsing.rs:1189
+msgid "Copied {}; paste them in a file manager"
+msgstr "已复制 {}，可在文件管理器中粘贴"
+
+#: crates/gui/ui/app.slint:548
+msgid "Copy"
+msgstr "复制"
+
+#: crates/gui/ui/app.slint:523
+msgid "Copy all"
+msgstr "全部复制"
+
+#: crates/gui/src/browsing.rs:1196
+msgid "Copy cancelled"
+msgstr "复制已取消"
+
+#: crates/gui/ui/create.slint:535
+msgid "Copy command"
+msgstr "复制命令"
+
+#: crates/gui/src/browsing.rs:1200
+msgid "Copy failed: {}"
+msgstr "复制失败：{}"
+
+#: crates/gui/ui/browse.slint:943 crates/gui/src/browsing.rs:67
+msgid "Copy to clipboard"
+msgstr "复制到剪贴板"
+
+#: crates/gui/src/browsing.rs:1170
+msgid "Copying {}"
+msgstr "正在复制 {}"
+
+#: crates/gui/src/app.rs:232 crates/gui/src/browsing.rs:1195 crates/gui/src/panes.rs:306
+msgid "Could not use the clipboard: {}"
+msgstr "无法使用剪贴板：{}"
+
+#: crates/gui/src/browsing.rs:1297
+msgid "Couldn't add: {}"
+msgstr "无法添加：{}"
+
+#: crates/gui/src/create.rs:485
+msgid "Couldn't create {}: {}"
+msgstr "无法创建 {0}：{1}"
+
+#: crates/gui/src/browsing.rs:1335
+msgid "Couldn't delete: {}"
+msgstr "无法删除：{}"
+
+#: crates/gui/src/browsing.rs:336
+msgid "Couldn't list {}: {}"
+msgstr "无法列出 {0}：{1}"
+
+#: crates/gui/src/create.rs:226
+msgid "Couldn't measure the files: {}"
+msgstr "无法测量文件：{}"
+
+#: crates/gui/src/inplace.rs:71 crates/gui/src/inplace.rs:79 crates/gui/src/inplace.rs:106 crates/gui/src/inplace.rs:127
+msgid "Couldn't open it: {}"
+msgstr "无法打开：{}"
+
+#: crates/gui/src/app.rs:238
+msgid "Couldn't open the browser: {}"
+msgstr "无法打开浏览器：{}"
+
+#: crates/gui/src/browsing.rs:202 crates/gui/src/window.rs:242 crates/gui/src/window.rs:407 crates/gui/src/window.rs:534
+msgid "Couldn't open {}: {}"
+msgstr "无法打开 {0}：{1}"
+
+#: crates/gui/src/window.rs:527
+msgid "Couldn't remember the password: {}"
+msgstr "无法记住密码：{}"
+
+#: crates/gui/src/browsing.rs:1377
+msgid "Couldn't rename: {}"
+msgstr "无法重命名：{}"
+
+#: crates/gui/src/panes.rs:493
+msgid "Couldn't save the comment: {}"
+msgstr "无法保存注释：{}"
+
+#: crates/gui/src/inplace.rs:230
+msgid "Couldn't update the archive: {}"
+msgstr "无法更新压缩包：{}"
+
+#: crates/gui/src/create.rs:185
+msgid "Counting files…"
+msgstr "正在统计文件…"
+
+#: crates/gui/src/app.rs:246
+msgid "Crash reports deleted"
+msgstr "崩溃报告已删除"
+
+#: crates/gui/src/create.rs:479
+msgid "Created {}"
+msgstr "已创建 {}"
+
+#: crates/gui/ui/browse.slint:306
+msgid "Ctrl F"
+msgstr "Ctrl F"
+
+#: crates/gui/ui/start.slint:57
+msgid "Ctrl O to open · Ctrl N for a new archive"
+msgstr "Ctrl O 打开 · Ctrl N 新建压缩包"
+
+#: crates/gui/src/engine_backend.rs:467
+msgid "DMS disk images are read-only"
+msgstr "DMS 磁盘映像为只读"
+
+#: crates/gui/src/panes.rs:374
+msgid "Damage found in {}"
+msgstr "在 {} 中发现损坏"
+
+#: crates/gui/src/errors.rs:43
+msgid "Damaged {} data: {}"
+msgstr "{} 数据已损坏：{}"
+
+#: crates/gui/src/browsing.rs:745
+msgid "Damaged · {}"
+msgstr "已损坏 · {}"
+
+#: crates/gui/src/panes.rs:365
+msgid "Damaged: {}. There isn't enough recovery data to repair it."
+msgstr "已损坏：{}。恢复数据不足，无法修复。"
+
+#: crates/gui/ui/settings.slint:71
+msgid "Dark"
+msgstr "深色"
+
+#: crates/gui/ui/app.slint:255 crates/gui/src/browsing.rs:82
+msgid "Dark theme"
+msgstr "深色主题"
+
+#: crates/gui/src/format.rs:121
+msgid "Dec"
+msgstr "12月"
+
+#: crates/gui/ui/app.slint:579 crates/gui/ui/browse.slint:958 crates/gui/src/browsing.rs:1316
+msgid "Delete"
+msgstr "删除"
+
+#: crates/gui/src/browsing.rs:1333
+msgid "Delete cancelled"
+msgstr "删除已取消"
+
+#: crates/gui/src/browsing.rs:1314
+msgid "Delete {} from {}?"
+msgstr "要从 {1} 中删除 {0} 吗？"
+
+#: crates/gui/src/browsing.rs:1319
+msgid "Deleting {}"
+msgstr "正在删除 {}"
+
+#: crates/gui/ui/browse.slint:1134
+msgid "Details"
+msgstr "详细信息"
+
+#: crates/gui/ui/browse.slint:1445
+msgid "Discard"
+msgstr "放弃"
+
+#: crates/gui/src/actions.rs:407
+msgid "Done"
+msgstr "完成"
+
+#: crates/gui/ui/browse.slint:1705 crates/gui/ui/start.slint:25 crates/gui/ui/start.slint:158
+msgid "Drop an archive to open it, or files to compress"
+msgstr "拖放压缩包以打开，或拖放文件以压缩"
+
+#: crates/gui/ui/browse.slint:1705
+msgid "Drop files to add them to this archive, or an archive to open it"
+msgstr "拖放文件以添加到此压缩包，或拖放压缩包以打开"
+
+#: crates/gui/ui/browse.slint:973
+msgid "Edit archive comment…"
+msgstr "编辑压缩包注释…"
+
+#: crates/gui/ui/browse.slint:1215
+msgid "Edit…"
+msgstr "编辑…"
+
+#: crates/gui/src/browsing.rs:970 crates/gui/src/panes.rs:567
+msgid "Empty file"
+msgstr "空文件"
+
+#: crates/gui/src/browsing.rs:756
+msgid "Encrypted · needs the password to read"
+msgstr "已加密 · 需要密码才能读取"
+
+#: crates/gui/src/panes.rs:176
+msgid "Encrypted. Open it to enter the password."
+msgstr "已加密。打开后输入密码。"
+
+#: crates/gui/src/panes.rs:94
+msgid "Encrypted. Open the file to enter the password."
+msgstr "已加密。打开文件后输入密码。"
+
+#: crates/gui/src/browsing.rs:872
+msgid "Encrypted. The preview needs the password."
+msgstr "已加密。预览需要密码。"
+
+#: crates/gui/ui/create.slint:204
+msgid "Encrypts file contents with AES-256."
+msgstr "使用 AES-256 加密文件内容。"
+
+#: crates/gui/ui/app.slint:326
+msgid "Enter the password for {}."
+msgstr "请输入 {} 的密码。"
+
+#: crates/gui/src/browsing.rs:918 crates/gui/src/panes.rs:154
+msgid "Entries"
+msgstr "条目"
+
+#: crates/gui/ui/create.slint:526
+msgid "Equivalent command"
+msgstr "等效命令"
+
+#: crates/gui/ui/browse.slint:401
+msgid "Extract"
+msgstr "解压"
+
+#: crates/gui/ui/app.slint:198 crates/gui/ui/browse.slint:386 crates/gui/ui/browse.slint:415 crates/gui/ui/browse.slint:423
+msgid "Extract here"
+msgstr "解压到此处"
+
+#: crates/gui/src/browsing.rs:1112
+msgid "Extract to"
+msgstr "解压到"
+
+#: crates/gui/ui/app.slint:203 crates/gui/ui/browse.slint:427 crates/gui/ui/browse.slint:939 crates/gui/src/browsing.rs:66
+msgid "Extract to…"
+msgstr "解压到…"
+
+#: crates/gui/src/browsing.rs:1076
+msgid "Extracted {}"
+msgstr "已解压 {}"
+
+#: crates/gui/src/browsing.rs:1078 crates/gui/src/browsing.rs:1145
+msgid "Extracted {} to {}"
+msgstr "已将 {0} 解压到 {1}"
+
+#: crates/gui/src/inplace.rs:120
+msgid "Extracted, but the file isn't on disk (the demo backend writes nothing)"
+msgstr "已解压，但文件不在磁盘上（演示后端不写入任何内容）"
+
+#: crates/gui/src/actions.rs:42 crates/gui/src/screenshot.rs:206
+msgid "Extracting"
+msgstr "解压"
+
+#: crates/gui/src/browsing.rs:1040
+msgid "Extracting {} next to the archive"
+msgstr "正在将 {} 解压到压缩包旁"
+
+#: crates/gui/src/browsing.rs:1126 crates/gui/src/screenshot.rs:434
+msgid "Extracting {} to {}"
+msgstr "正在将 {0} 解压到 {1}"
+
+#: crates/gui/src/browsing.rs:1093 crates/gui/src/browsing.rs:1155
+msgid "Extraction cancelled"
+msgstr "解压已取消"
+
+#: crates/gui/src/browsing.rs:1091 crates/gui/src/browsing.rs:1098 crates/gui/src/browsing.rs:1159
+msgid "Extraction failed: {}"
+msgstr "解压失败：{}"
+
+#: crates/gui/src/create.rs:275
+msgid "Fastest"
+msgstr "最快"
+
+#: crates/gui/src/format.rs:111
+msgid "Feb"
+msgstr "2月"
+
+#: crates/gui/ui/app.slint:164 crates/gui/src/format.rs:226
+msgid "File"
+msgstr "文件"
+
+#: crates/gui/src/errors.rs:119
+msgid "File or folder not found"
+msgstr "找不到文件或文件夹"
+
+#: crates/gui/ui/browse.slint:984 crates/gui/src/browsing.rs:776
+msgid "Files"
+msgstr "文件"
+
+#: crates/gui/ui/browse.slint:262
+msgid "Filter this folder, or type > for a command"
+msgstr "筛选此文件夹，或输入 > 使用命令"
+
+#: crates/gui/ui/browse.slint:1243 crates/gui/ui/browse.slint:1260
+msgid "First bytes (hex)"
+msgstr "开头的字节（十六进制）"
+
+#: crates/gui/src/browsing.rs:836 crates/gui/src/browsing.rs:930 crates/gui/src/format.rs:275 crates/gui/src/format.rs:276
+msgid "Folder"
+msgstr "文件夹"
+
+#: crates/gui/src/browsing.rs:778
+msgid "Folders"
+msgstr "文件夹"
+
+#: crates/gui/ui/browse.slint:646
+msgid "Folders in this archive"
+msgstr "此压缩包中的文件夹"
+
+#: crates/gui/ui/settings.slint:71
+msgid "Follow system"
+msgstr "跟随系统"
+
+#: crates/gui/ui/settings.slint:66
+msgid "Follow system switches between light and dark with your OS, including scheduled night mode."
+msgstr "跟随系统会随操作系统在浅色和深色之间切换，包括定时夜间模式。"
+
+#: crates/gui/ui/app.slint:247 crates/gui/src/browsing.rs:83
+msgid "Follow the system theme"
+msgstr "跟随系统主题"
+
+#: crates/gui/ui/settings.slint:129
+msgid "Follows the system unless you pick one. Takes effect at once."
+msgstr "除非您手动选择，否则跟随系统。立即生效。"
+
+#: crates/gui/src/format.rs:219
+msgid "Font"
+msgstr "字体"
+
+#: crates/gui/ui/create.slint:217
+msgid "For upload limits and removable drives."
+msgstr "适用于上传大小限制和移动存储设备。"
+
+#: crates/gui/ui/create.slint:410 crates/gui/src/panes.rs:153
+msgid "Format"
+msgstr "格式"
+
+#: crates/gui/ui/widgets.slint:211
+msgid "Forward"
+msgstr "前进"
+
+#: crates/gui/ui/settings.slint:213
+msgid "GPU"
+msgstr "GPU"
+
+#: crates/gui/ui/settings.slint:248
+msgid "General"
+msgstr "常规"
+
+#: crates/gui/src/browsing.rs:72
+msgid "Go up a level"
+msgstr "返回上一级"
+
+#: crates/gui/ui/settings.slint:82
+msgid "Green"
+msgstr "绿色"
+
+#: crates/gui/ui/app.slint:544
+msgid "Hide report"
+msgstr "隐藏报告"
+
+#: crates/gui/ui/app.slint:340
+msgid "Hide the password"
+msgstr "隐藏密码"
+
+#: crates/gui/ui/browse.slint:561 crates/gui/ui/browse.slint:1326
+msgid "Hide the preview (F3)"
+msgstr "隐藏预览 (F3)"
+
+#: crates/gui/ui/create.slint:181
+msgid "Higher level"
+msgstr "更高级别"
+
+#: crates/gui/ui/create.slint:193
+msgid "Higher packs smaller and takes longer. Sizes above use this level."
+msgstr "级别越高，压缩后越小，耗时越长。上方的大小按此级别计算。"
+
+#: crates/gui/src/format.rs:213
+msgid "Image"
+msgstr "图像"
+
+#: crates/gui/ui/browse.slint:642
+msgid "In this archive"
+msgstr "在此压缩包中"
+
+#: crates/gui/src/app.rs:507
+msgid "In use now: GPU (femtovg on wgpu)."
+msgstr "当前使用：GPU（基于 wgpu 的 femtovg）。"
+
+#: crates/gui/src/app.rs:508
+msgid "In use now: software drawing."
+msgstr "当前使用：软件绘制。"
+
+#: crates/gui/ui/settings.slint:81
+msgid "Indigo"
+msgstr "靛蓝"
+
+#: crates/gui/src/browsing.rs:750
+msgid "Intact · checksum verified"
+msgstr "完好 · 校验和已验证"
+
+#: crates/gui/src/browsing.rs:906
+msgid "Intact · {} checked"
+msgstr "完好 · 已检查 {}"
+
+#: crates/gui/src/panes.rs:339
+msgid "Intact: the {} file checks out against the recovery data"
+msgid_plural "Intact: all {} files check out against the recovery data"
+msgstr[0] "完好：{} 个文件与恢复数据一致"
+
+#: crates/gui/src/errors.rs:121
+msgid "It already exists"
+msgstr "它已存在"
+
+#: crates/gui/src/errors.rs:135
+msgid "It can't be moved to another drive"
+msgstr "无法移动到其他驱动器"
+
+#: crates/gui/src/errors.rs:129
+msgid "It is a file, not a folder"
+msgstr "这是文件，不是文件夹"
+
+#: crates/gui/src/errors.rs:128
+msgid "It is a folder, not a file"
+msgstr "这是文件夹，不是文件"
+
+#: crates/gui/src/engine_backend.rs:523
+msgid "It is inside an archive that can't be changed. {}"
+msgstr "它位于无法更改的压缩包内。{}"
+
+#: crates/gui/src/format.rs:110
+msgid "Jan"
+msgstr "1月"
+
+#: crates/gui/src/format.rs:116
+msgid "Jul"
+msgstr "7月"
+
+#: crates/gui/src/format.rs:115
+msgid "Jun"
+msgstr "6月"
+
+#: crates/gui/ui/browse.slint:885
+msgid "Kind"
+msgstr "类型"
+
+#: crates/gui/ui/settings.slint:128 crates/gui/ui/settings.slint:143
+msgid "Language"
+msgstr "语言"
+
+#: crates/gui/ui/create.slint:192
+msgid "Level"
+msgstr "级别"
+
+#: crates/gui/ui/settings.slint:71
+msgid "Light"
+msgstr "浅色"
+
+#: crates/gui/ui/app.slint:251 crates/gui/src/browsing.rs:81
+msgid "Light theme"
+msgstr "浅色主题"
+
+#: crates/gui/ui/settings.slint:86 crates/gui/ui/settings.slint:91
+msgid "List density"
+msgstr "列表密度"
+
+#: crates/gui/ui/browse.slint:1398 crates/gui/src/browsing.rs:876
+msgid "Loading preview…"
+msgstr "正在加载预览…"
+
+#: crates/gui/src/window.rs:459
+msgid "Looking in the keychain…"
+msgstr "正在密钥链中查找…"
+
+#: crates/gui/ui/create.slint:166
+msgid "Lower level"
+msgstr "更低级别"
+
+#: crates/gui/src/format.rs:112
+msgid "Mar"
+msgstr "3月"
+
+#: crates/gui/ui/app.slint:267 crates/gui/ui/titlebar.slint:98
+msgid "Maximise"
+msgstr "最大化"
+
+#: crates/gui/src/format.rs:114
+msgid "May"
+msgstr "5月"
+
+#: crates/gui/ui/create.slint:348
+msgid "Measuring a sample of your files…"
+msgstr "正在测量文件样本…"
+
+#: crates/gui/src/browsing.rs:848
+msgid "Method"
+msgstr "压缩方法"
+
+#: crates/gui/ui/app.slint:262 crates/gui/ui/titlebar.slint:92
+msgid "Minimise"
+msgstr "最小化"
+
+#: crates/gui/src/browsing.rs:859
+msgid "Mode"
+msgstr "权限"
+
+#: crates/gui/ui/browse.slint:886 crates/gui/src/browsing.rs:856
+msgid "Modified"
+msgstr "修改时间"
+
+#: crates/gui/ui/create.slint:454 crates/gui/ui/create.slint:475
+msgid "More options"
+msgstr "更多选项"
+
+#: crates/gui/ui/browse.slint:881 crates/gui/ui/create.slint:428
+msgid "Name"
+msgstr "名称"
+
+#: crates/gui/ui/app.slint:433 crates/gui/ui/app.slint:447
+msgid "Name encoding"
+msgstr "名称编码"
+
+#: crates/gui/ui/browse.slint:1495
+msgid "Name encoding: {}. Change…"
+msgstr "名称编码：{}。更改…"
+
+#: crates/gui/src/browsing.rs:921 crates/gui/src/panes.rs:159
+msgid "Names"
+msgstr "名称编码"
+
+#: crates/gui/src/engine_backend.rs:1155 crates/gui/src/mock.rs:461
+msgid "Names can't be empty or contain /"
+msgstr "名称不能为空，也不能包含 /"
+
+#: crates/gui/src/panes.rs:446
+msgid "Names shown as {}"
+msgstr "名称按 {} 显示"
+
+#: crates/gui/ui/browse.slint:1494
+msgid "Names: {}"
+msgstr "名称：{}"
+
+#: crates/gui/ui/create.slint:289
+msgid "New archive"
+msgstr "新建压缩包"
+
+#: crates/gui/ui/app.slint:171 crates/gui/ui/start.slint:51 crates/gui/src/browsing.rs:74
+msgid "New archive…"
+msgstr "新建压缩包…"
+
+#: crates/gui/ui/app.slint:369
+msgid "New name"
+msgstr "新名称"
+
+#: crates/gui/src/engine_backend.rs:1055
+msgid "No format fits these files"
+msgstr "没有适合这些文件的格式"
+
+#: crates/gui/src/browsing.rs:978 crates/gui/src/panes.rs:178
+msgid "No preview: {}"
+msgstr "无预览：{}"
+
+#: crates/gui/src/errors.rs:62
+msgid "No self-extractor stub at “{}”"
+msgstr "“{}”处没有自解压存根"
+
+#: crates/gui/ui/settings.slint:194
+msgid "No system keychain was found, so passwords can't be remembered."
+msgstr "未找到系统密钥链，因此无法记住密码。"
+
+#: crates/gui/ui/create.slint:209
+msgid "None"
+msgstr "无"
+
+#: crates/gui/src/browsing.rs:909
+msgid "Not tested yet · Test to verify"
+msgstr "尚未测试 · 测试以验证"
+
+#: crates/gui/src/browsing.rs:728
+msgid "Nothing here matches “{}”"
+msgstr "此处没有与“{}”匹配的内容"
+
+#: crates/gui/src/browsing.rs:726
+msgid "Nothing in this archive matches “{}”"
+msgstr "此压缩包中没有与“{}”匹配的内容"
+
+#: crates/gui/src/engine_backend.rs:1024 crates/gui/src/engine_backend.rs:1039 crates/gui/src/engine_backend.rs:1064 crates/gui/src/mock.rs:330
+msgid "Nothing to compress"
+msgstr "没有可压缩的内容"
+
+#: crates/gui/ui/settings.slint:114
+msgid "Notify when long jobs finish"
+msgstr "长时间任务完成时通知"
+
+#: crates/gui/src/format.rs:120
+msgid "Nov"
+msgstr "11月"
+
+#: crates/gui/src/format.rs:119
+msgid "Oct"
+msgstr "10月"
+
+#: crates/gui/ui/create.slint:238
+msgid "Off"
+msgstr "关"
+
+#: crates/gui/ui/settings.slint:103
+msgid "Off: each archive gets its own window."
+msgstr "关闭：每个压缩包使用独立窗口。"
+
+#: crates/gui/ui/settings.slint:187
+msgid "Offer to send crash reports"
+msgstr "提供发送崩溃报告选项"
+
+#: crates/gui/ui/app.slint:573
+msgid "Offer to send crash reports after a crash"
+msgstr "崩溃后提供发送崩溃报告选项"
+
+#: crates/gui/ui/app.slint:434
+msgid "Old archives store file names without saying how. Pick the encoding that shows them correctly; the archive is opened again with it."
+msgstr "旧版压缩包存储文件名时没有说明编码方式。请选择能正确显示文件名的编码，压缩包将使用该编码重新打开。"
+
+#: crates/gui/src/create.rs:324
+msgid "Only 7z and zip archives can be self-extracting."
+msgstr "只有 7z 和 zip 归档可以制作成自解压。"
+
+#: crates/gui/ui/settings.slint:115
+msgid "Only for jobs over 10 seconds while baler is in the background."
+msgstr "仅适用于 baler 在后台运行时超过 10 秒的任务。"
+
+#: crates/gui/src/engine_backend.rs:1292 crates/gui/src/mock.rs:538 crates/gui/src/panes.rs:457
+msgid "Only zip archives keep a comment baler can change"
+msgstr "只有 zip 压缩包保留 baler 可修改的注释"
+
+#: crates/gui/ui/app.slint:359 crates/gui/ui/browse.slint:930 crates/gui/src/browsing.rs:892
+msgid "Open"
+msgstr "打开"
+
+#: crates/gui/src/dialogs.rs:30
+msgid "Open an archive"
+msgstr "打开压缩包"
+
+#: crates/gui/src/browsing.rs:73
+msgid "Open another archive…"
+msgstr "打开其他压缩包…"
+
+#: crates/gui/ui/settings.slint:102
+msgid "Open archives in tabs"
+msgstr "在标签页中打开压缩包"
+
+#: crates/gui/ui/app.slint:549
+msgid "Open issue page"
+msgstr "打开问题页面"
+
+#: crates/gui/ui/app.slint:176
+msgid "Open recent"
+msgstr "打开最近使用"
+
+#: crates/gui/ui/start.slint:98
+msgid "Open {}"
+msgstr "打开 {}"
+
+#: crates/gui/src/inplace.rs:83
+msgid "Opening {}"
+msgstr "正在打开 {}"
+
+#: crates/gui/src/window.rs:381
+msgid "Opening {}…"
+msgstr "正在打开 {}…"
+
+#: crates/gui/src/create.rs:277
+msgid "Opens anywhere"
+msgstr "随处可开"
+
+#: crates/gui/ui/create.slint:413
+msgid "Opens with"
+msgstr "打开方式"
+
+#: crates/gui/ui/app.slint:166 crates/gui/ui/start.slint:47
+msgid "Open…"
+msgstr "打开…"
+
+#: crates/gui/src/errors.rs:132
+msgid "Out of memory"
+msgstr "内存不足"
+
+#: crates/gui/ui/create.slint:233
+msgid "PAR2 files next to the archive that can repair damage later."
+msgstr "在归档旁生成 PAR2 文件，日后可用来修复损坏。"
+
+#: crates/gui/src/format.rs:218
+msgid "PDF document"
+msgstr "PDF 文档"
+
+#: crates/gui/ui/browse.slint:883 crates/gui/src/browsing.rs:843 crates/gui/src/browsing.rs:917 crates/gui/src/panes.rs:156
+msgid "Packed"
+msgstr "压缩后大小"
+
+#: crates/gui/ui/app.slint:333 crates/gui/ui/create.slint:203
+msgid "Password"
+msgstr "密码"
+
+#: crates/gui/ui/meter.slint:95
+msgid "Peak {}"
+msgstr "峰值 {}"
+
+#: crates/gui/src/errors.rs:120
+msgid "Permission denied"
+msgstr "权限被拒绝"
+
+#: crates/gui/ui/create.slint:411
+msgid "Predicted size"
+msgstr "预计大小"
+
+#: crates/gui/src/panes.rs:165
+msgid "Press Enter to open it like a folder."
+msgstr "按 Enter 键可像文件夹一样打开。"
+
+#: crates/gui/ui/browse.slint:1287 crates/gui/ui/browse.slint:1308
+msgid "Preview"
+msgstr "预览"
+
+#: crates/gui/src/format.rs:225
+msgid "Program"
+msgstr "程序"
+
+#: crates/gui/src/engine_backend.rs:464 crates/gui/src/errors.rs:81
+msgid "RAR archives are read-only: RAR's licence forbids creating them. Convert it to change it"
+msgstr "RAR 压缩包为只读：RAR 许可证禁止创建此类压缩包。请先转换后再更改"
+
+#: crates/gui/ui/browse.slint:884
+msgid "Ratio"
+msgstr "压缩率"
+
+#: crates/gui/src/browsing.rs:752
+msgid "Read without errors · no checksum to verify"
+msgstr "读取无错误 · 没有可验证的校验和"
+
+#: crates/gui/ui/browse.slint:1508 crates/gui/src/panes.rs:166
+msgid "Read-only: {}"
+msgstr "只读：{}"
+
+#: crates/gui/src/panes.rs:507
+msgid "Reading {} file ({})…"
+msgid_plural "Reading {} files ({})…"
+msgstr[0] "正在读取 {0} 个文件（{1}）…"
+
+#: crates/gui/ui/create.slint:260
+msgid "Reads the new archive back and checks every file."
+msgstr "回读新压缩包并检查每个文件。"
+
+#: crates/gui/ui/start.slint:86
+msgid "Recent"
+msgstr "最近"
+
+#: crates/gui/ui/create.slint:232 crates/gui/ui/create.slint:237
+msgid "Recovery data"
+msgstr "恢复数据"
+
+#: crates/gui/src/errors.rs:36
+msgid "Refused the unsafe link “{}” → “{}”: {}"
+msgstr "已拒绝不安全的链接“{}”→“{}”：{}"
+
+#: crates/gui/src/errors.rs:26
+msgid "Refused the unsafe name “{}”: {}"
+msgstr "已拒绝不安全的名称“{}”：{}"
+
+#: crates/gui/ui/app.slint:352
+msgid "Remember in the system keychain"
+msgstr "记住到系统密钥链"
+
+#: crates/gui/ui/app.slint:364 crates/gui/ui/app.slint:380
+msgid "Rename"
+msgstr "重命名"
+
+#: crates/gui/ui/browse.slint:953
+msgid "Rename…"
+msgstr "重命名…"
+
+#: crates/gui/ui/settings.slint:207 crates/gui/ui/settings.slint:212
+msgid "Renderer"
+msgstr "渲染器"
+
+#: crates/gui/src/panes.rs:376
+msgid "Repair"
+msgstr "修复"
+
+#: crates/gui/src/panes.rs:404
+msgid "Repair cancelled"
+msgstr "已取消修复"
+
+#: crates/gui/src/panes.rs:405
+msgid "Repair failed: {}"
+msgstr "修复失败：{}"
+
+#: crates/gui/src/panes.rs:396
+msgid "Repaired: {}"
+msgstr "已修复：{}"
+
+#: crates/gui/src/panes.rs:383
+msgid "Repairing from the recovery data"
+msgstr "正在用恢复数据修复"
+
+#: crates/gui/src/app.rs:229
+msgid "Report copied; paste it into a new issue"
+msgstr "报告已复制，请粘贴到新问题中"
+
+#: crates/gui/ui/app.slint:267 crates/gui/ui/titlebar.slint:98
+msgid "Restore"
+msgstr "还原"
+
+#: crates/gui/src/format.rs:212
+msgid "SVG image"
+msgstr "SVG 图像"
+
+#: crates/gui/ui/app.slint:428
+msgid "Save comment"
+msgstr "保存注释"
+
+#: crates/gui/src/create.rs:377
+msgid "Save the archive in"
+msgstr "压缩包保存位置"
+
+#: crates/gui/ui/create.slint:437
+msgid "Save to"
+msgstr "保存到"
+
+#: crates/gui/ui/create.slint:444
+msgid "Save to {}"
+msgstr "保存到 {}"
+
+#: crates/gui/ui/settings.slint:270
+msgid "Saved to {}"
+msgstr "已保存到 {}"
+
+#: crates/gui/src/panes.rs:475
+msgid "Saving the comment of {}"
+msgstr "正在保存 {} 的注释"
+
+#: crates/gui/ui/browse.slint:269
+msgid "Search"
+msgstr "搜索"
+
+#: crates/gui/src/browsing.rs:495
+msgid "Search failed: {}"
+msgstr "搜索失败：{}"
+
+#: crates/gui/ui/browse.slint:586 crates/gui/ui/browse.slint:595
+msgid "Search in"
+msgstr "搜索范围"
+
+#: crates/gui/ui/browse.slint:262 crates/gui/ui/browse.slint:1045 crates/gui/src/browsing.rs:77
+msgid "Search the whole archive"
+msgstr "搜索整个压缩包"
+
+#: crates/gui/src/panes.rs:67
+msgid "Select a file to preview it"
+msgstr "选择文件以预览"
+
+#: crates/gui/ui/browse.slint:978 crates/gui/src/browsing.rs:71
+msgid "Select all"
+msgstr "全选"
+
+#: crates/gui/src/panes.rs:204
+msgid "Select files to compute their checksums"
+msgstr "选择文件以计算校验和"
+
+#: crates/gui/ui/create.slint:247 crates/gui/ui/create.slint:251
+msgid "Self-extracting (.exe)"
+msgstr "自解压 (.exe)"
+
+#: crates/gui/src/format.rs:118
+msgid "Sep"
+msgstr "9月"
+
+#: crates/gui/ui/settings.slint:247 crates/gui/src/browsing.rs:75
+msgid "Settings"
+msgstr "设置"
+
+#: crates/gui/src/format.rs:222
+msgid "Settings file"
+msgstr "配置文件"
+
+#: crates/gui/ui/app.slint:184
+msgid "Settings…"
+msgstr "设置…"
+
+#: crates/gui/ui/settings.slint:109
+msgid "Short transitions; turned off automatically when the system asks for reduced motion."
+msgstr "简短的过渡动画；系统要求减少动态效果时自动关闭。"
+
+#: crates/gui/ui/settings.slint:229
+msgid "Show Mac metadata files"
+msgstr "显示 Mac 元数据"
+
+#: crates/gui/src/window.rs:222
+msgid "Show in Finder"
+msgstr "在访达中显示"
+
+#: crates/gui/src/window.rs:224
+msgid "Show in folder"
+msgstr "在文件夹中显示"
+
+#: crates/gui/ui/app.slint:228 crates/gui/src/browsing.rs:76
+msgid "Show or hide the preview"
+msgstr "显示或隐藏预览"
+
+#: crates/gui/ui/app.slint:340
+msgid "Show the password"
+msgstr "显示密码"
+
+#: crates/gui/ui/browse.slint:561
+msgid "Show the preview (F3)"
+msgstr "显示预览 (F3)"
+
+#: crates/gui/ui/browse.slint:882 crates/gui/src/browsing.rs:853 crates/gui/src/browsing.rs:914 crates/gui/src/panes.rs:155
+msgid "Size"
+msgstr "大小"
+
+#: crates/gui/src/create.rs:242
+msgid "Sizes and times measured on a {}% sample of your files"
+msgstr "大小和耗时基于您文件的 {}% 样本测得"
+
+#: crates/gui/src/create.rs:279
+msgid "Smallest"
+msgstr "最小"
+
+#: crates/gui/ui/settings.slint:213
+msgid "Software"
+msgstr "软件"
+
+#: crates/gui/ui/browse.slint:732
+msgid "Sort by {}"
+msgstr "按 {} 排序"
+
+#: crates/gui/src/format.rs:217
+msgid "Source code"
+msgstr "源代码"
+
+#: crates/gui/src/format.rs:204
+msgid "Source map"
+msgstr "源映射"
+
+#: crates/gui/src/engine_backend.rs:527 crates/gui/src/errors.rs:79
+msgid "Split archives (.001, .002 …) can't be changed in place. Convert it to change it"
+msgstr "分卷压缩包（.001、.002 …）无法原地更改。请先转换后再更改"
+
+#: crates/gui/ui/create.slint:216 crates/gui/ui/create.slint:226
+msgid "Split into volumes"
+msgstr "分卷"
+
+#: crates/gui/src/format.rs:224
+msgid "Spreadsheet data"
+msgstr "电子表格数据"
+
+#: crates/gui/src/jobs.rs:112
+msgid "Stalled"
+msgstr "已停滞"
+
+#: crates/gui/ui/browse.slint:1464
+msgid "Status"
+msgstr "状态"
+
+#: crates/gui/src/panes.rs:595
+msgid "Stored"
+msgstr "已存储"
+
+#: crates/gui/src/format.rs:210
+msgid "Stylesheet"
+msgstr "样式表"
+
+#: crates/gui/src/app.rs:61
+msgid "System default"
+msgstr "系统默认"
+
+#: crates/gui/ui/create.slint:259 crates/gui/ui/create.slint:263
+msgid "Test after creating"
+msgstr "创建后测试"
+
+#: crates/gui/ui/app.slint:214 crates/gui/ui/browse.slint:964 crates/gui/ui/browse.slint:1528 crates/gui/src/browsing.rs:69
+msgid "Test archive"
+msgstr "测试压缩包"
+
+#: crates/gui/src/browsing.rs:1241
+msgid "Test cancelled"
+msgstr "测试已取消"
+
+#: crates/gui/src/browsing.rs:1245
+msgid "Test failed: {}"
+msgstr "测试失败：{}"
+
+#: crates/gui/src/actions.rs:44
+msgid "Testing"
+msgstr "测试"
+
+#: crates/gui/src/browsing.rs:1209
+msgid "Testing {}"
+msgstr "正在测试 {}"
+
+#: crates/gui/src/format.rs:214
+msgid "Text"
+msgstr "文本"
+
+#: crates/gui/src/format.rs:241
+msgid "Text file"
+msgstr "文本文件"
+
+#: crates/gui/src/window.rs:490
+msgid "That password didn't work. Try again."
+msgstr "密码无效，请重试。"
+
+#: crates/gui/ui/settings.slint:230
+msgid "The __MACOSX folder and the ._ files that macOS adds to archives. They hold file attributes, not content: extracting puts them back on the files on a Mac and leaves them out elsewhere."
+msgstr "macOS 添加到压缩包中的 __MACOSX 文件夹和 ._ 文件。它们保存的是文件属性而不是内容：解压时，在 Mac 上会还原到文件上，在其他系统上则略去。"
+
+#: crates/gui/src/browsing.rs:1315
+msgid "The archive is rewritten without it. This can't be undone."
+msgstr "压缩包将在不含它的情况下重写。此操作无法撤销。"
+
+#: crates/gui/src/errors.rs:131
+msgid "The data is invalid"
+msgstr "数据无效"
+
+#: crates/gui/src/mock.rs:223 crates/gui/src/mock.rs:235 crates/gui/src/mock.rs:986
+msgid "The demo archive is read-only"
+msgstr "演示归档为只读"
+
+#: crates/gui/src/errors.rs:122
+msgid "The disk is full"
+msgstr "磁盘已满"
+
+#: crates/gui/src/errors.rs:124
+msgid "The disk is read-only"
+msgstr "磁盘为只读"
+
+#: crates/gui/src/errors.rs:123
+msgid "The disk quota is used up"
+msgstr "磁盘配额已用完"
+
+#: crates/gui/src/errors.rs:130
+msgid "The file ends too early; it may be incomplete"
+msgstr "文件提前结束，可能不完整"
+
+#: crates/gui/src/errors.rs:133
+msgid "The file is in use"
+msgstr "文件正在使用中"
+
+#: crates/gui/src/errors.rs:125
+msgid "The file is too large for this file system"
+msgstr "文件对此文件系统来说太大"
+
+#: crates/gui/src/errors.rs:127
+msgid "The folder isn't empty"
+msgstr "文件夹不是空的"
+
+#: crates/gui/src/errors.rs:126
+msgid "The name isn't allowed on this file system"
+msgstr "此文件系统不允许该名称"
+
+#: crates/gui/src/engine_backend.rs:1106
+msgid "The new archive failed its test at {}: {}"
+msgstr "新压缩包在 {0} 处未通过测试：{1}"
+
+#: crates/gui/src/errors.rs:134
+msgid "The operation timed out"
+msgstr "操作超时"
+
+#: crates/gui/src/errors.rs:45
+msgid "The output would be larger than the {} limit"
+msgstr "输出将超过 {} 的上限"
+
+#: crates/gui/src/window.rs:488
+msgid "The password in the keychain didn't work. Enter it again."
+msgstr "密钥链中的密码无效，请重新输入。"
+
+#: crates/gui/src/panes.rs:375
+msgid "The recovery data can repair it. Damaged files are rebuilt and checked before they replace anything."
+msgstr "恢复数据可以修复它。损坏的文件会先重建并校验，然后才替换原文件。"
+
+#: crates/gui/src/panes.rs:402
+msgid "The repair left damage in {}"
+msgstr "修复后仍有损坏：{}"
+
+#: crates/gui/src/errors.rs:66
+msgid "The self-extractor stub “{}” isn't installed next to “{}”"
+msgstr "自解压存根“{}”没有安装在“{}”旁边"
+
+#: crates/gui/src/panes.rs:273
+msgid "The stored CRC-32 differs for {}: the data is damaged"
+msgstr "{} 的已存储 CRC-32 不一致：数据已损坏"
+
+#: crates/gui/src/engine_backend.rs:1067
+msgid "The volume size can't be zero"
+msgstr "分卷大小不能为零"
+
+#: crates/gui/src/browsing.rs:1224
+msgid "The {} item is intact"
+msgid_plural "All {} items are intact"
+msgstr[0] "{} 项完好无损"
+
+#: crates/gui/ui/settings.slint:65 crates/gui/ui/settings.slint:70
+msgid "Theme"
+msgstr "主题"
+
+#: crates/gui/src/panes.rs:316
+msgid "There is no recovery data (.par2) next to this archive"
+msgstr "此归档旁没有恢复数据 (.par2)"
+
+#: crates/gui/src/browsing.rs:1254 crates/gui/src/inplace.rs:227
+msgid "This archive can't be changed. {}"
+msgstr "无法更改此压缩包。{}"
+
+#: crates/gui/ui/app.slint:325
+msgid "This archive is encrypted"
+msgstr "此压缩包已加密"
+
+#: crates/gui/src/errors.rs:49
+msgid "This file isn't an archive baler can read"
+msgstr "此文件不是 baler 能读取的压缩包"
+
+#: crates/gui/src/browsing.rs:724
+msgid "This folder is empty"
+msgstr "此文件夹为空"
+
+#: crates/gui/ui/create.slint:204
+msgid "This format can't be encrypted. Pick zip or 7z."
+msgstr "此格式无法加密。请选择 zip 或 7z。"
+
+#: crates/gui/src/engine_backend.rs:469
+msgid "This is a compressed file, not an archive"
+msgstr "这是压缩文件，不是压缩包"
+
+#: crates/gui/ui/create.slint:412
+msgid "Time (log scale)"
+msgstr "时间（对数刻度）"
+
+#: crates/gui/src/format.rs:153
+msgid "Today"
+msgstr "今天"
+
+#: crates/gui/src/panes.rs:103
+msgid "Too large to preview (over {})"
+msgstr "文件过大，无法预览（超过 {}）"
+
+#: crates/gui/src/engine_backend.rs:475
+msgid "Unknown format"
+msgstr "未知格式"
+
+#: crates/gui/ui/create.slint:248
+msgid "Unpacks itself when run; no archiver needed."
+msgstr "运行时自行解压，无需解压软件。"
+
+#: crates/gui/ui/browse.slint:1437
+msgid "Update archive"
+msgstr "更新压缩包"
+
+#: crates/gui/src/inplace.rs:225
+msgid "Update cancelled"
+msgstr "更新已取消"
+
+#: crates/gui/src/inplace.rs:222
+msgid "Updated {} in the archive"
+msgstr "已更新压缩包中的 {}"
+
+#: crates/gui/src/inplace.rs:198
+msgid "Updating {} in {}"
+msgstr "正在更新 {1} 中的 {0}"
+
+#: crates/gui/src/panes.rs:348
+msgid "Verification cancelled"
+msgstr "已取消校验"
+
+#: crates/gui/src/panes.rs:349
+msgid "Verification failed: {}"
+msgstr "校验失败：{}"
+
+#: crates/gui/ui/browse.slint:968 crates/gui/src/browsing.rs:78
+msgid "Verify with recovery data"
+msgstr "用恢复数据校验"
+
+#: crates/gui/src/panes.rs:323
+msgid "Verifying {} with its recovery data"
+msgstr "正在用恢复数据校验 {}"
+
+#: crates/gui/src/format.rs:220
+msgid "Video"
+msgstr "视频"
+
+#: crates/gui/ui/app.slint:226
+msgid "View"
+msgstr "显示"
+
+#: crates/gui/ui/app.slint:544
+msgid "View report"
+msgstr "查看报告"
+
+#: crates/gui/src/create.rs:450
+msgid "Volume size should look like 700 MB or 4 GB"
+msgstr "分卷大小应类似 700 MB 或 4 GB"
+
+#: crates/gui/src/window.rs:691
+msgid "Wait for the current job to finish, or cancel it"
+msgstr "请等待当前任务完成，或将其取消"
+
+#: crates/gui/src/format.rs:211
+msgid "Web page"
+msgstr "网页"
+
+#: crates/gui/ui/browse.slint:596
+msgid "Whole archive"
+msgstr "整个压缩包"
+
+#: crates/gui/ui/browse.slint:1630
+msgid "Width of the details column"
+msgstr "详细信息栏的宽度"
+
+#: crates/gui/ui/app.slint:260
+msgid "Window"
+msgstr "窗口"
+
+#: crates/gui/src/errors.rs:56
+msgid "Wrong password for {}"
+msgstr "{} 的密码错误"
+
+#: crates/gui/src/errors.rs:60
+msgid "Wrong password for {} (or the data is damaged)"
+msgstr "{} 的密码错误（或数据已损坏）"
+
+#: crates/gui/src/errors.rs:105
+msgid "a part of it is not a plain file name"
+msgstr "其中一部分不是普通文件名"
+
+#: crates/gui/src/create.rs:290
+msgid "about {}"
+msgstr "约 {}"
+
+#: crates/gui/src/engine_backend.rs:799
+msgid "almost everything"
+msgstr "几乎所有工具"
+
+#: crates/gui/src/engine_backend.rs:463
+msgid "baler can read {} compression but not write it"
+msgstr "baler 可读取 {} 压缩，但无法写入"
+
+#: crates/gui/ui/app.slint:534
+msgid "baler crashed last time"
+msgstr "baler 上次发生崩溃"
+
+#: crates/gui/ui/app.slint:587
+msgid "baler settings"
+msgstr "baler 设置"
+
+#: crates/gui/ui/app.slint:131
+msgid "differs from stored CRC"
+msgstr "与存储的 CRC 不一致"
+
+#: crates/gui/src/mock.rs:448
+msgid "editing the generated photos folder"
+msgstr "无法编辑生成的照片文件夹"
+
+#: crates/gui/src/format.rs:290
+msgid "encrypted"
+msgstr "已加密"
+
+#: crates/gui/src/engine_backend.rs:797
+msgid "everything"
+msgstr "所有工具"
+
+#: crates/gui/src/errors.rs:101
+msgid "it contains a NUL character"
+msgstr "其中包含 NUL 字符"
+
+#: crates/gui/src/errors.rs:100
+msgid "it contains “..”"
+msgstr "其中包含“..”"
+
+#: crates/gui/src/errors.rs:99
+msgid "it is a network or device path"
+msgstr "这是网络或设备路径"
+
+#: crates/gui/src/errors.rs:103
+msgid "it is not a relative path"
+msgstr "这不是相对路径"
+
+#: crates/gui/src/errors.rs:104
+msgid "it is not a single name"
+msgstr "这不是单个名称"
+
+#: crates/gui/src/errors.rs:98
+msgid "it starts with a Windows drive letter"
+msgstr "它以 Windows 驱动器号开头"
+
+#: crates/gui/ui/app.slint:131
+msgid "matches stored CRC"
+msgstr "与存储的 CRC 一致"
+
+#: crates/gui/src/engine_backend.rs:802
+msgid "most tools"
+msgstr "大多数工具"
+
+#: crates/gui/src/keychain.rs:51
+msgid "no keychain on this system"
+msgstr "此系统上没有钥匙串"
+
+#: crates/gui/src/clipboard.rs:59
+msgid "nothing was extracted"
+msgstr "未解压任何内容"
+
+#: crates/gui/src/actions.rs:427
+msgid "some files failed"
+msgstr "部分文件失败"
+
+#: crates/gui/src/format.rs:307
+msgid "stored"
+msgstr "仅存储"
+
+#: crates/gui/src/format.rs:286
+msgid "stored as is"
+msgstr "原样存储"
+
+#: crates/gui/src/errors.rs:102
+msgid "the name is empty"
+msgstr "名称为空"
+
+#: crates/gui/src/errors.rs:106
+msgid "the target is an absolute path"
+msgstr "目标是绝对路径"
+
+#: crates/gui/src/errors.rs:108
+msgid "the target is the destination folder itself"
+msgstr "目标就是目标文件夹本身"
+
+#: crates/gui/src/errors.rs:107
+msgid "the target leads out of the destination folder"
+msgstr "目标指向目标文件夹之外"
+
+#: crates/gui/src/engine_backend.rs:625
+msgid "this file isn't an archive baler can read"
+msgstr "此文件不是 baler 可读取的压缩包"
+
+#: crates/gui/src/actions.rs:416
+msgid "warning: {}"
+msgstr "警告：{}"
+
+#: crates/gui/ui/start.slint:35
+msgid "zip, 7z, rar, tar and its gz, bz2, xz, zst and lz4 forms, and archives inside archives."
+msgstr "zip、7z、rar、tar 及其 gz、bz2、xz、zst 和 lz4 形式，以及压缩包内的压缩包。"
+
+#: crates/gui/src/jobs.rs:119
+msgid "{0} of {1}"
+msgstr "{0} / {1}"
+
+#: crates/gui/src/format.rs:156
+msgid "{0} {1}"
+msgstr "{1}{0}日"
+
+#: crates/gui/src/format.rs:158
+msgid "{0} {1} {2}"
+msgstr "{2}年{1}{0}日"
+
+#: crates/gui/src/jobs.rs:144
+msgid "{0}, {1}"
+msgstr "{0}，{1}"
+
+#: crates/gui/ui/browse.slint:1198
+msgid "{n} Mac metadata file hidden"
+msgid_plural "{n} Mac metadata files hidden"
+msgstr[0] "已隐藏 {n} 个 Mac 元数据文件"
+
+#: crates/gui/ui/browse.slint:1486
+msgid "{n} unsafe path will be skipped"
+msgid_plural "{n} unsafe paths will be skipped"
+msgstr[0] "将跳过 {n} 个不安全路径"
+
+#: crates/gui/src/engine_backend.rs:1171
+msgid "{} already exists"
+msgstr "{} 已存在"
+
+#: crates/gui/src/create.rs:137
+msgid "{} and {}"
+msgstr "{0}和{1}"
+
+#: crates/gui/src/browsing.rs:928 crates/gui/src/format.rs:255
+msgid "{} archive"
+msgstr "{} 压缩包"
+
+#: crates/gui/src/format.rs:279
+msgid "{} archive · opens like a folder"
+msgstr "{} 压缩包 · 可像文件夹一样打开"
+
+#: crates/gui/src/engine_backend.rs:471 crates/gui/src/errors.rs:84
+msgid "{} archives are read-only in baler"
+msgstr "baler 中的 {} 压缩包为只读"
+
+#: crates/gui/ui/browse.slint:1415 crates/gui/ui/browse.slint:1427
+msgid "{} changed"
+msgstr "{} 已更改"
+
+#: crates/gui/src/browsing.rs:908
+msgid "{} damaged"
+msgstr "{} 已损坏"
+
+#: crates/gui/src/format.rs:240
+msgid "{} document"
+msgstr "{} 文档"
+
+#: crates/gui/ui/meter.slint:112
+msgid "{} elapsed"
+msgstr "已用 {}"
+
+#: crates/gui/src/format.rs:244
+msgid "{} file"
+msgstr "{} 文件"
+
+#: crates/gui/src/create.rs:144
+msgid "{} file · {}"
+msgid_plural "{} files · {}"
+msgstr[0] "{0} 个文件 · {1}"
+
+#: crates/gui/src/format.rs:242
+msgid "{} image"
+msgstr "{} 图像"
+
+#: crates/gui/src/panes.rs:531
+msgid "{} image · {} × {} pixels"
+msgstr "{0} 图像 · {1} × {2} 像素"
+
+#: crates/gui/src/browsing.rs:796
+msgid "{} in total"
+msgstr "共 {}"
+
+#: crates/gui/src/errors.rs:52
+msgid "{} is encrypted; a password is needed"
+msgstr "{} 已加密，需要密码"
+
+#: crates/gui/src/errors.rs:42
+msgid "{} is not supported yet"
+msgstr "尚不支持 {}"
+
+#: crates/gui/src/app.rs:516
+msgid "{} is set and overrides this choice."
+msgstr "已设置 {}，它会覆盖此选项。"
+
+#: crates/gui/src/format.rs:105
+msgid "{} item"
+msgid_plural "{} items"
+msgstr[0] "{} 项"
+
+#: crates/gui/src/browsing.rs:789
+msgid "{} item selected"
+msgid_plural "{} items selected"
+msgstr[0] "已选择 {} 项"
+
+#: crates/gui/src/format.rs:66
+msgid "{} left"
+msgstr "剩余 {}"
+
+#: crates/gui/src/browsing.rs:701
+msgid "{} match in the whole archive"
+msgid_plural "{} matches in the whole archive"
+msgstr[0] "整个压缩包中有 {} 个匹配项"
+
+#: crates/gui/src/browsing.rs:716
+msgid "{} of {}"
+msgstr "{0} / {1}"
+
+#: crates/gui/src/browsing.rs:1231
+msgid "{} of {} are damaged"
+msgstr "{1} 中有 {0} 项已损坏"
+
+#: crates/gui/src/browsing.rs:693
+msgid "{} of {} selected · {}"
+msgstr "已选择 {0} / {1} · {2}"
+
+#: crates/gui/src/format.rs:64
+msgid "{} s left"
+msgstr "剩余 {} 秒"
+
+#: crates/gui/src/jobs.rs:130
+msgid "{} written"
+msgstr "已写入 {}"
+
+#: crates/gui/src/panes.rs:544
+msgid "{} · showing the start"
+msgstr "{} · 显示开头部分"
+
+#: crates/gui/src/window.rs:596
+msgid "{} — baler"
+msgstr "{} — baler"
+
+#: crates/gui/src/format.rs:285 crates/gui/src/jobs.rs:133
+msgid "{}% smaller"
+msgstr "小 {}%"
+
+#: crates/gui/src/create.rs:139
+msgid "{}, {} and {} more"
+msgstr "{0}、{1}以及另外 {2} 项"
+
+#: crates/gui/src/errors.rs:44
+msgid "“{}” already exists"
+msgstr "“{}”已存在"
+
+#: crates/gui/ui/start.slint:57
+msgid "⌘O to open · ⌘N for a new archive"
+msgstr "⌘O 打开 · ⌘N 新建压缩包"

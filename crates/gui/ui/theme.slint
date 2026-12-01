@@ -1,0 +1,176 @@
+// Design tokens: paired light and dark colour themes (Default, Midnight, Nord, Warm,
+// Forest, Rosé), six accent colours, and two list densities. The exact hex palettes live
+// in `crates/gui/src/palette.rs` and are verified against WCAG 2.1 AA in `tests/contrast.rs`.
+
+import { Palette } from "std-widgets.slint";
+
+export struct SurfaceTokens {
+    bg: color,
+    surface: color,
+    surface2: color,
+    chrome: color,
+    raised: color,
+    border: color,
+    border2: color,
+    text: color,
+    text2: color,
+    muted: color,
+    hint: color,
+    faint: color,
+    hover: color,
+    arc: color,
+    arc-soft: color,
+    dir: color,
+    dir-soft: color,
+    file-soft: color,
+    ok: color,
+    ok-soft: color,
+    bad: color,
+    bad-soft: color,
+    danger: color,
+    bar2: color,
+    key: color,
+    str-col: color,
+    discord: color,
+}
+
+export struct AccentTokens {
+    color: color,
+    hover: color,
+    soft: color,
+    focus-ring: color,
+    focus-halo: color,
+    text: color,
+}
+
+export global Theme {
+    // 0 follow system, 1 light, 2 dark.
+    in-out property <int> mode: 0;
+    // 0 default, 1 midnight, 2 nord, 3 warm, 4 forest, 5 rose.
+    in-out property <int> color-theme: 0;
+    // 0 indigo, 1 green, 2 teal, 3 amber, 4 rose, 5 violet.
+    in-out property <int> accent: 0;
+    in-out property <bool> compact: false;
+    in-out property <bool> animations: true;
+    // Screenshot mode has no system scheme; it forces one here.
+    in-out property <bool> system-dark-override: false;
+    in-out property <bool> use-override: false;
+
+    out property <bool> system-dark: use-override ? system-dark-override : Palette.color-scheme == ColorScheme.dark;
+    out property <bool> dark: mode == 2 || (mode == 0 && system-dark);
+    // Off in Settings, or when the system asks for reduced motion (`reduce-motion`).
+    in-out property <bool> reduce-motion: false;
+    out property <duration> anim: animations && !reduce-motion ? 120ms : 0ms;
+    // On a Mac the window buttons are on the left and shortcuts are written with ⌘.
+    // Screenshots can ask for the other frame, to look at it on a Mac.
+    in-out property <bool> other-frame: false;
+    out property <bool> mac: Platform.os == OperatingSystemType.macos && !other-frame;
+
+    // Reactive surface and accent tables pushed from Rust (`palette.rs`), initialized to
+    // Default + Indigo so previews before `apply_theme!` still render cleanly.
+    in property <SurfaceTokens> light-tokens: {
+        bg: #FFFFFF, surface: #FFFFFF, surface2: #F3F3F5, chrome: #FFFFFF, raised: #FFFFFF,
+        border: #E4E4E7, border2: #D2D2D7,
+        text: #1D1D1F, text2: #2C2C30, muted: #62626A, hint: #6B6B73, faint: #8A8A93, hover: #F0F0F2,
+        arc: #9A4D00, arc-soft: #FFF1E0, dir: #3651D4, dir-soft: #EEF1FF, file-soft: #F0F0F2,
+        ok: #126B3D, ok-soft: #ECF8F1, bad: #B3261E, bad-soft: #FDECEA, danger: #C5322C,
+        bar2: #8A8A93, key: #2238A8, str-col: #9A4D00, discord: #5865F2,
+    };
+    in property <SurfaceTokens> dark-tokens: {
+        bg: #1C1C1F, surface: #1C1C1F, surface2: #252528, chrome: #1C1C1F, raised: #2C2C31,
+        border: #313135, border2: #3E3E44,
+        text: #F2F2F4, text2: #DEDEE3, muted: #A6A6AF, hint: #9C9CA5, faint: #7E7E88, hover: #2E2E31,
+        arc: #F0B45A, arc-soft: #2A2213, dir: #9FB0FF, dir-soft: #1A1F33, file-soft: #2E2E31,
+        ok: #7FD69E, ok-soft: #14261C, bad: #FF8A80, bad-soft: #2E1513, danger: #D8443F,
+        bar2: #7E7E88, key: #9FC7FF, str-col: #F0C987, discord: #9AA4FF,
+    };
+    in property <AccentTokens> light-accent: {
+        color: #3D5AE0, hover: #334ECF, soft: #ECEFFD,
+        focus-ring: #3D5AE0, focus-halo: #3D5AE047, text: #2F47C4,
+    };
+    in property <AccentTokens> dark-accent: {
+        color: #4D68EE, hover: #5B75F5, soft: #232A4D,
+        focus-ring: #7389FF, focus-halo: #7389FF66, text: #B4C0FF,
+    };
+
+    property <SurfaceTokens> s: dark ? dark-tokens : light-tokens;
+    property <AccentTokens> a: dark ? dark-accent : light-accent;
+
+    // Surfaces and text. The content is `surface`; the sidebar and wells are `surface2`.
+    out property <color> bg: s.bg;
+    out property <color> surface: s.surface;
+    out property <color> surface2: s.surface2;
+    out property <color> chrome: s.chrome;
+    // Dialogs and other things that float over the window.
+    out property <color> raised: s.raised;
+    out property <color> border: s.border;
+    out property <color> border2: s.border2;
+    out property <color> text: s.text;
+    out property <color> text2: s.text2;
+    out property <color> muted: s.muted;
+    // Text that matters less (placeholders, hints): still at least 4.5:1 on every surface.
+    out property <color> hint: s.hint;
+    // Non-text marks only (separators, disabled icons, scrollbars): at least 3:1.
+    out property <color> faint: s.faint;
+    // `fill` over the content, as one colour.
+    out property <color> hover: s.hover;
+    // What a control is filled with: at rest, under the pointer, pressed. See-through, so
+    // that a control looks the same on the content and on the sidebar.
+    out property <color> fill: dark ? #FFFFFF14 : #0000000E;
+    out property <color> fill-hover: dark ? #FFFFFF21 : #00000017;
+    out property <color> fill-press: dark ? #FFFFFF30 : #00000024;
+    // A selection that is not the focused list's: the folder you are in, a chosen row.
+    out property <color> selected: dark ? #FFFFFF1C : #00000014;
+
+    // Entry kinds.
+    out property <color> arc: s.arc;
+    out property <color> arc-soft: s.arc-soft;
+    out property <color> dir: s.dir;
+    out property <color> dir-soft: s.dir-soft;
+    out property <color> file-soft: s.file-soft;
+
+    // Status and charts.
+    out property <color> ok: s.ok;
+    out property <color> ok-soft: s.ok-soft;
+    out property <color> bad: s.bad;
+    out property <color> bad-soft: s.bad-soft;
+    out property <color> danger: s.danger;
+    out property <color> track: dark ? #FFFFFF21 : #00000017;
+    out property <color> switch-track: dark ? #FFFFFF30 : #00000024;
+    out property <color> bar2: s.bar2;
+    out property <color> key: s.key;
+    out property <color> str: s.str-col;
+    out property <color> scrim: dark ? #00000066 : #0000003D;
+
+    // Accent: the main button, and the selection in the focused list. White on it in
+    // every theme.
+    out property <color> accent-color: a.color;
+    out property <color> accent-hover: a.hover;
+    out property <color> accent-fg: #FFFFFF;
+    out property <color> accent-soft: a.soft;
+    // Keyboard focus ring: the accent, which is at least 3:1 against every surface.
+    out property <color> focus-ring: a.focus-ring;
+    out property <color> focus-halo: a.focus-halo;
+    out property <color> accent-text: a.text;
+    out property <color> discord: s.discord;
+
+    // Controls: one height, one corner.
+    out property <length> control: 28px;
+    out property <length> radius: 7px;
+
+    // Density.
+    out property <length> row-h: compact ? 26px : 32px;
+    out property <length> row-font: 13px;
+    out property <length> row-radius: 6px;
+
+    // Type.
+    // A system font for a language the bundled fonts have no letters for (Japanese,
+    // Chinese). Left to the system's fallback, each kind of character comes from a
+    // different font and bold text is bold in places. Empty: the bundled fonts.
+    in-out property <string> script-font: "";
+    // One typeface for everything: Inter, which is bundled. (The Mac's own system font
+    // can be asked for as ".SF NS", but drawn without the system's text engine it loses
+    // its spacing and looks cramped.)
+    out property <string> ui-font: script-font != "" ? script-font : "Inter";
+    out property <string> mono-font: "JetBrains Mono";
+}

@@ -1,0 +1,588 @@
+// The create screen: what is being compressed, four goals with their predicted size and
+// time, the comparison of every format, the name and the folder, and Compress.
+// `design/prototype/index.html` is the drawing.
+
+import { Theme } from "theme.slint";
+import { Icon, Icons } from "icons.slint";
+import { Button, IconButton, LinkButton, Label, CheckDot, Bar, Field, Switch, Segmented, Group, OptionRow, Focus, ScrollIndicator } from "widgets.slint";
+import { Browse, Create, GoalCard, FormatRow } from "state.slint";
+import { JobMeter } from "meter.slint";
+import { PageBar } from "titlebar.slint";
+
+component Goal inherits Rectangle {
+    in property <GoalCard> card;
+    property <bool> sel: Create.selected == card.format;
+    border-radius: 10px;
+    border-width: sel ? 2px : 1px;
+    border-color: sel ? Theme.focus-ring : Theme.border;
+    background: sel ? Theme.accent-soft : touch.has-hover ? Theme.fill : transparent;
+    accessible-role: radio-button;
+    accessible-label: card.goal + ", " + card.name;
+    accessible-checkable: true;
+    accessible-checked: sel;
+    accessible-action-default => { Create.pick(card.format); }
+    animate background { duration: Theme.anim; }
+    touch := TouchArea {
+        clicked => { Create.pick(root.card.format); }
+    }
+    Focus {
+        radius: 10px;
+        activate => { Create.pick(root.card.format); }
+    }
+    VerticalLayout {
+        padding: 12px;
+        HorizontalLayout {
+            height: 18px;
+            Text {
+                text: root.card.goal;
+                font-weight: 600;
+                color: Theme.text;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            if root.sel: CheckDot { y: 1px; }
+        }
+        Rectangle { height: 8px; }
+        Text {
+            text: root.card.size;
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+            color: Theme.text;
+        }
+        Rectangle { height: 2px; }
+        Text {
+            text: root.card.time + " · " + root.card.name;
+            font-size: 12px;
+            color: Theme.muted;
+            overflow: elide;
+        }
+    }
+}
+
+component FormatLine inherits Rectangle {
+    in property <FormatRow> fmt;
+    in property <int> index;
+    in property <length> name-width: 150px;
+    in property <length> opens-width: 150px;
+    property <bool> sel: Create.selected == index;
+    height: 28px;
+    border-radius: 6px;
+    background: sel ? Theme.selected : touch.has-hover ? Theme.fill : transparent;
+    accessible-role: radio-button;
+    accessible-label: fmt.name;
+    accessible-checkable: true;
+    accessible-checked: sel;
+    accessible-action-default => { Create.pick(index); }
+    animate background { duration: Theme.anim; }
+    touch := TouchArea {
+        clicked => { Create.pick(root.index); }
+    }
+    Focus {
+        radius: 6px;
+        activate => { Create.pick(root.index); }
+    }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 14px;
+        HorizontalLayout {
+            width: root.name-width;
+            spacing: 6px;
+            alignment: start;
+            Text {
+                text: root.fmt.name;
+                font-weight: 600;
+                color: Theme.text;
+                vertical-alignment: center;
+            }
+            Text {
+                text: root.fmt.sub;
+                font-size: 12px;
+                color: Theme.muted;
+                vertical-alignment: center;
+            }
+        }
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            spacing: 10px;
+            Bar {
+                y: (parent.height - self.height) / 2;
+                horizontal-stretch: 1;
+                value: root.fmt.size-pct;
+                fill: root.sel ? Theme.accent-color : Theme.bar2;
+            }
+            Text {
+                width: 60px;
+                text: root.fmt.size;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                color: Theme.text;
+            }
+        }
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            spacing: 10px;
+            Bar {
+                y: (parent.height - self.height) / 2;
+                horizontal-stretch: 1;
+                value: root.fmt.time-pct;
+                fill: root.sel ? Theme.accent-color : Theme.bar2;
+            }
+            Text {
+                width: 48px;
+                text: root.fmt.time;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                color: Theme.text;
+            }
+        }
+        Text {
+            width: root.opens-width;
+            text: root.fmt.opens;
+            font-size: 12px;
+            color: Theme.muted;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+component Stepper inherits Rectangle {
+    in property <int> value;
+    in property <int> minimum;
+    in property <int> maximum;
+    callback changed-to(int);
+    height: Theme.control;
+    width: 104px;
+    border-radius: Theme.radius;
+    background: Theme.fill;
+    HorizontalLayout {
+        IconButton {
+            icon: Icons.minimise;
+            icon-size: 12px;
+            weight: 2;
+            label: @tr("Lower level");
+            enabled: root.value > root.minimum;
+            clicked => { root.changed-to(root.value - 1); }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.value;
+            color: Theme.text;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        IconButton {
+            icon: Icons.plus;
+            icon-size: 12px;
+            weight: 2;
+            label: @tr("Higher level");
+            enabled: root.value < root.maximum;
+            clicked => { root.changed-to(root.value + 1); }
+        }
+    }
+}
+
+// What most archives do not need: level, password, volumes, recovery data.
+component MoreOptions inherits Group {
+    property <bool> reveal-password: true;
+    OptionRow {
+        first: true;
+        title: @tr("Level");
+        note: @tr("Higher packs smaller and takes longer. Sizes above use this level.");
+        Stepper {
+            y: (parent.height - self.height) / 2;
+            value: Create.level;
+            minimum: Create.level-min;
+            maximum: Create.level-max;
+            changed-to(v) => { Create.level-changed(v); }
+        }
+    }
+    OptionRow {
+        title: @tr("Password");
+        note: Create.password-supported ? @tr("Encrypts file contents with AES-256.") : @tr("This format can't be encrypted. Pick zip or 7z.");
+        HorizontalLayout {
+            horizontal-stretch: 0;
+            spacing: 6px;
+            Field {
+                y: (parent.height - self.height) / 2;
+                width: 180px;
+                text <=> Create.password;
+                placeholder: @tr("None");
+                password: !root.reveal-password;
+                enabled: Create.password-supported;
+                edited => { Create.options-changed(); }
+            }
+            IconButton {
+                y: (parent.height - self.height) / 2;
+                icon: root.reveal-password ? Icons.eye-off : Icons.eye;
+                label: root.reveal-password ? @tr("Hide the password") : @tr("Show the password");
+                enabled: Create.password-supported;
+                clicked => { root.reveal-password = !root.reveal-password; }
+            }
+        }
+    }
+    OptionRow {
+        title: @tr("Split into volumes");
+        note: @tr("For upload limits and removable drives.");
+        if Create.split: Field {
+            y: (parent.height - self.height) / 2;
+            width: 86px;
+            text <=> Create.volume-size;
+            edited => { Create.options-changed(); }
+        }
+        Switch {
+            y: (parent.height - self.height) / 2;
+            label: @tr("Split into volumes");
+            checked <=> Create.split;
+            toggled => { Create.options-changed(); }
+        }
+    }
+    OptionRow {
+        title: @tr("Recovery data");
+        note: @tr("PAR2 files next to the archive that can repair damage later.");
+        Segmented {
+            y: (parent.height - self.height) / 2;
+            horizontal-stretch: 0;
+            label: @tr("Recovery data");
+            options: [@tr("Off"), "5%", "10%", "20%"];
+            current: Create.recovery == 5 ? 1 : Create.recovery == 10 ? 2 : Create.recovery == 20 ? 3 : 0;
+            picked(i) => {
+                Create.recovery = i == 1 ? 5 : i == 2 ? 10 : i == 3 ? 20 : 0;
+                Create.options-changed();
+            }
+        }
+    }
+    OptionRow {
+        title: @tr("Self-extracting (.exe)");
+        note: Create.sfx-possible ? @tr("Unpacks itself when run; no archiver needed.") : Create.sfx-reason;
+        Switch {
+            y: (parent.height - self.height) / 2;
+            label: @tr("Self-extracting (.exe)");
+            enabled: Create.sfx-possible;
+            checked <=> Create.sfx;
+            accessible-description: Create.sfx-possible ? "" : Create.sfx-reason;
+            toggled => { Create.options-changed(); }
+        }
+    }
+    OptionRow {
+        title: @tr("Test after creating");
+        note: @tr("Reads the new archive back and checks every file.");
+        Switch {
+            y: (parent.height - self.height) / 2;
+            label: @tr("Test after creating");
+            checked <=> Create.test-after;
+            toggled => { Create.options-changed(); }
+        }
+    }
+}
+
+// A form line: its name at the left, right-aligned, and what it holds.
+component FormRow inherits HorizontalLayout {
+    in property <string> label;
+    spacing: 12px;
+    Text {
+        width: 96px;
+        text: root.label;
+        color: Theme.muted;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+    @children
+}
+
+export component CreateView inherits Rectangle {
+    background: Theme.surface;
+    in-out property <bool> show-more;
+    animate background { duration: Theme.anim; }
+    VerticalLayout {
+        PageBar { title: @tr("New archive"); }
+        // While compressing, the meter has the screen.
+        if Browse.job.active: VerticalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            HorizontalLayout {
+                alignment: center;
+                JobMeter {
+                    width: 520px;
+                    job: Browse.job;
+                }
+            }
+        }
+        // The choices scroll when the window is too short for all of them; the buttons
+        // below stay where they are.
+        if !Browse.job.active: Rectangle {
+            vertical-stretch: 1;
+            min-height: 120px;
+            // The column is a fixed 760px, centred. (Not a width worked out from the
+            // window's: what a scrolling area holds sets how wide the window may be.)
+            choices-view := Flickable {
+                content-height: max(self.height, choices.preferred-height);
+                HorizontalLayout {
+                    width: parent.width;
+                    alignment: center;
+                    choices := VerticalLayout {
+                        width: 760px;
+                        padding-top: 22px;
+                        padding-bottom: 22px;
+                        spacing: 14px;
+                        alignment: start;
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Icon {
+                                y: (parent.height - self.height) / 2;
+                                commands: Icons.folder;
+                                size: 20px;
+                                weight: 1.6;
+                                stroke: Theme.dir;
+                            }
+                            Text {
+                                text: Create.title;
+                                font-size: 15px;
+                                font-weight: 600;
+                                color: Theme.text;
+                                vertical-alignment: center;
+                                accessible-role: text;
+                            }
+                            Text {
+                                horizontal-stretch: 1;
+                                text: Create.summary;
+                                color: Theme.muted;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            Button {
+                                y: (parent.height - self.height) / 2;
+                                horizontal-stretch: 0;
+                                icon: Icons.file;
+                                text: @tr("Add files…");
+                                clicked => { Create.add-files(); }
+                            }
+                            Button {
+                                y: (parent.height - self.height) / 2;
+                                horizontal-stretch: 0;
+                                icon: Icons.folder;
+                                text: @tr("Add folders…");
+                                clicked => { Create.add-folders(); }
+                            }
+                        }
+                        if Create.analysing && Create.goals.length == 0: Rectangle {
+                            height: 96px;
+                            Text {
+                                text: @tr("Measuring a sample of your files…");
+                                color: Theme.muted;
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            for g in Create.goals: Goal {
+                                horizontal-stretch: 1;
+                                card: g;
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 16px;
+                            Rectangle {
+                                accessible-role: button;
+                                accessible-label: @tr("Compare all formats");
+                                accessible-expandable: true;
+                                accessible-expanded: Create.compare-open;
+                                accessible-action-default => { Create.compare-open = !Create.compare-open; }
+                                TouchArea {
+                                    clicked => { Create.compare-open = !Create.compare-open; }
+                                }
+                                Focus {
+                                    radius: 4px;
+                                    activate => { Create.compare-open = !Create.compare-open; }
+                                }
+                                HorizontalLayout {
+                                    spacing: 4px;
+                                    Icon {
+                                        y: (parent.height - self.height) / 2;
+                                        commands: Create.compare-open ? Icons.down : Icons.forward;
+                                        size: 12px;
+                                        weight: 2.5;
+                                        stroke: Theme.accent-text;
+                                    }
+                                    Text {
+                                        text: @tr("Compare all {} formats", Create.formats.length);
+                                        font-weight: 500;
+                                        color: Theme.accent-text;
+                                    }
+                                }
+                            }
+                            // What the sizes and times above and below are based on.
+                            Text {
+                                horizontal-stretch: 1;
+                                text: Create.sample-note;
+                                font-size: 12px;
+                                color: Theme.muted;
+                                horizontal-alignment: right;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                        if Create.compare-open: Group {
+                            VerticalLayout {
+                                padding: 6px;
+                                padding-top: 2px;
+                                HorizontalLayout {
+                                    height: 28px;
+                                    padding-left: 10px;
+                                    padding-right: 10px;
+                                    spacing: 14px;
+                                    Label { width: 150px; text: @tr("Format"); vertical-alignment: center; }
+                                    Label { horizontal-stretch: 1; text: @tr("Predicted size"); vertical-alignment: center; }
+                                    Label { horizontal-stretch: 1; text: @tr("Time (log scale)"); vertical-alignment: center; }
+                                    Label { width: 150px; text: @tr("Opens with"); vertical-alignment: center; }
+                                }
+                                for f[i] in Create.formats: FormatLine {
+                                    fmt: f;
+                                    index: i;
+                                    name-width: 150px;
+                                    opens-width: 150px;
+                                }
+                            }
+                        }
+                        Rectangle {
+                            height: 1px;
+                            background: Theme.border;
+                        }
+                        FormRow {
+                            label: @tr("Name");
+                            Field {
+                                width: 280px;
+                                text <=> Create.name;
+                                edited(t) => { Create.name-edited(t); }
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                        }
+                        FormRow {
+                            label: @tr("Save to");
+                            Button {
+                                horizontal-stretch: 0;
+                                max-width: 420px;
+                                icon: Icons.folder;
+                                trailing: "M7 15l5 5 5-5 M7 9l5-5 5 5";
+                                text: Create.destination;
+                                accessible-label: @tr("Save to {}", Create.destination);
+                                clicked => { Create.choose-destination(); }
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                        }
+                        FormRow {
+                            label: "";
+                            Rectangle {
+                                height: 20px;
+                                accessible-role: button;
+                                accessible-label: @tr("More options");
+                                accessible-expandable: true;
+                                accessible-expanded: root.show-more;
+                                accessible-action-default => { root.show-more = !root.show-more; }
+                                TouchArea {
+                                    clicked => { root.show-more = !root.show-more; }
+                                }
+                                Focus {
+                                    radius: 4px;
+                                    activate => { root.show-more = !root.show-more; }
+                                }
+                                HorizontalLayout {
+                                    spacing: 4px;
+                                    Icon {
+                                        y: (parent.height - self.height) / 2;
+                                        commands: root.show-more ? Icons.down : Icons.forward;
+                                        size: 12px;
+                                        weight: 2.5;
+                                        stroke: Theme.accent-text;
+                                    }
+                                    Text {
+                                        text: @tr("More options");
+                                        font-weight: 500;
+                                        color: Theme.accent-text;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                        }
+                        if root.show-more: MoreOptions { }
+                    }
+                }
+            }
+            ScrollIndicator {
+                x: parent.width - self.width - 2px;
+                y: 4px;
+                height: parent.height - 8px;
+                viewport-height: choices-view.content-height;
+                visible-height: choices-view.height;
+                viewport-y <=> choices-view.content-y;
+            }
+        }
+        // The way out and the way on, always in the same place.
+        Rectangle {
+            height: 52px;
+            Rectangle {
+                y: 0;
+                height: 1px;
+                background: Theme.border;
+            }
+            // Holds the command for the clipboard.
+            clip-text := TextInput {
+                visible: false;
+                text: Create.command;
+                read-only: true;
+            }
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 8px;
+                if !Browse.job.active: HorizontalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    Text {
+                        text: Create.command;
+                        font-family: Theme.mono-font;
+                        font-size: 11.5px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        max-width: 520px;
+                        accessible-label: @tr("Equivalent command");
+                    }
+                    IconButton {
+                        y: (parent.height - self.height) / 2;
+                        width: 24px;
+                        height: 24px;
+                        icon: Icons.copy;
+                        icon-size: 13px;
+                        tint: Theme.muted;
+                        label: @tr("Copy command");
+                        clicked => {
+                            clip-text.select-all();
+                            clip-text.copy();
+                            Create.copy-command();
+                        }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+                if Browse.job.active: Rectangle { horizontal-stretch: 1; }
+                Button {
+                    y: (parent.height - self.height) / 2;
+                    horizontal-stretch: 0;
+                    text: @tr("Cancel");
+                    clicked => { Create.cancel(); }
+                }
+                if !Browse.job.active: Button {
+                    y: (parent.height - self.height) / 2;
+                    horizontal-stretch: 0;
+                    kind: 0;
+                    text: @tr("Compress");
+                    enabled: Create.selected >= 0;
+                    clicked => { Create.compress(); }
+                }
+            }
+        }
+    }
+}

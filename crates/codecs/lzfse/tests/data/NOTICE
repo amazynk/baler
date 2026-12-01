@@ -1,0 +1,8 @@
+LZFSE fixtures, made for baler with lzfse_rust 0.2.1 (MIT OR Apache-2.0; a port of
+Apple's reference encoder) through a scratch program calling `lzfse_rust::encode_bytes`;
+no Apple tool is installed here.
+  test_C1.lzfse      ../../../compress/tests/data/test_C1.raw: two bvx2 blocks, the
+                     second matching back into the first
+  small-lzvn.lzfse   its first 3000 bytes: one bvxn (LZVN) block
+  mixed.lzfse        its first 50000 bytes, 60000 bytes of xorshift64 noise (the
+                     `noise` helper in src/tests.rs), then the same 50000 bytes again

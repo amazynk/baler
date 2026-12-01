@@ -1,0 +1,6 @@
+Made for baler by crates/formats/disk/tests/make-fixtures.sh: `mkntfs` (ntfs-3g) on an
+8 MiB file with 4 KiB clusters, filled through an ntfs-3g FUSE mount (no root needed);
+stored gzip-compressed. Contents: the shared small tree (ntfs-3g stores its symlinks as
+Interix system files), an LZNT1-compressed directory (`comp`: text and binary), an
+alternate data stream (`hello.txt:myads`), a hard link, a sparse file and a Windows
+symlink reparse point (`winlink`). Cross-checked with 7-Zip (`7z l -sns`).

@@ -1,0 +1,20 @@
+[package]
+name = "baler-codec-pbzx"
+description = "Apple's block-compressed container (pbzx, pbze, pbzz, pbz4) for baler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-codec-lzfse.workspace = true
+baler-codec-xz.workspace = true
+baler-core.workspace = true
+flate2.workspace = true
+lz4_flex.workspace = true
+
+[dev-dependencies]
+flate2.workspace = true
+
+[lints]
+workspace = true

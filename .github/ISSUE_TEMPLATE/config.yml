@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Chat on Discord
+    url: https://amazynk.com/discord/
+    about: Talk with other users and the developers.
+  - name: Report a security problem
+    url: https://github.com/amazynk/baler/security/advisories/new
+    about: Please report vulnerabilities privately.
+  - name: What Baler is
+    url: https://amazynk.com/baler/
+    about: The product page, with screenshots and downloads.

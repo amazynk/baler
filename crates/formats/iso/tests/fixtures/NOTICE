@@ -1,0 +1,7 @@
+Made for baler by crates/formats/disk/tests/make-fixtures.sh (genisoimage from cdrkit),
+from a small generated tree; stored gzip-compressed.
+
+- rr_joliet.iso: Rock Ridge + Joliet, with symlinks, modes and a no-emulation El Torito
+  boot image (2048 bytes of `B`).
+- joliet.iso: Joliet only (no Rock Ridge), no symlinks.
+- plain.iso: plain ISO 9660 level 1 names only.

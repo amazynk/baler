@@ -1,0 +1,48 @@
+Fixtures for baler-format-zpaq
+
+Real archives (written by zpaqfranz, a zpaq 7.15 derivative; not by baler)
+-------------------------------------------------------------------------
+Source: https://github.com/fcorbelli/zpaqfranz (MIT License, Copyright (c) 2022-2025
+Franco Corbelli), branch main, downloaded 2026-11-11. Data files only; nothing was
+built or run.
+
+sha256.zpaq   AUTOTEST/sha256.zpaq
+              SHA-256 d90223faee2878d7854b9438864b4856a3c1f920c34efb8c136a8949b54e5400
+              (matches the value published in AUTOTEST/README.txt).
+              Journaling archive, 1 version (2022-09-20 10:40:36), 256 files of 37000
+              bytes each; -m5 data block (23-component CM, level 1 header), index blocks
+              with the method-1 LZ77 postprocessor, stored c/h blocks. Each file is named
+              after the SHA-256 of its contents (README.txt), which the tests check.
+zsfx32.zpaq   ZSFX/zsfx32.zpaq
+              SHA-256 bf0584ddded1f2a37d283acbce6e359ff0b73fa6bb420d9557fe117ba326da26
+              Streaming archive: one level 1 block, one unnamed segment of 223744 bytes
+              (a Windows executable) with a stored SHA-1, which the reader verifies.
+
+Generated archives (written by baler's own test compressor, src/encode.rs)
+-------------------------------------------------------------------------
+These only show that baler's encoder and decoder agree; they were not made by zpaq.
+The encoder shares the decoder's predictor and uses libzpaq's built-in min/mid/max
+models (public domain), a hand-written model using all nine component types, and an
+XOR postprocessor (src/encode.rs).
+
+stream.zpaq   build_stream() in src/tests.rs: streaming archive, 3 blocks (min model
+              without locator tag; all-components model + XOR postprocessor; stored),
+              a file continued in an unnamed segment, a segment without size comment.
+journal.zpaq  build_journal() in src/tests.rs: journaling archive with 3 versions
+              (directory, empty file, modified file, deleted file, deduplicated copy in
+              a subdirectory; mid model, all-components model + XOR postprocessor,
+              stored), Unix and Windows attributes.
+
+Regenerate with:
+  ZPAQ_WRITE_FIXTURES=1 cargo test -p baler-format-zpaq generated_fixtures_are_current
+
+Encrypted archive (written with libzpaq itself, not by baler)
+-------------------------------------------------------------
+journal-key.zpaq  journal.zpaq encrypted as `zpaq -key "secret key"` does (zpaq.cpp's
+              OutputArchive): the 32-byte salt 55 01 02 ... 1f, then every byte AES-256-CTR
+              encrypted with libzpaq 7.15's AES_CTR(key, 32, salt) at its file offset, the key
+              being libzpaq::stretchKey(SHA-256("secret key"), salt) (scrypt N=16384, r=8,
+              p=1). Made by a throwaway harness compiled against libzpaq.cpp from
+              https://github.com/zpaq/zpaq (public domain); not part of baler. The test
+              `encrypted_archive_opens_with_its_password` checks that baler's own encryptor
+              (src/crypt.rs, tests only) produces the same bytes.

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Thunar custom actions for baler. Thunar keeps custom actions per user in
+  ~/.config/Thunar/uca.xml: merge the <action> elements below into the <actions> element of
+  that file (or use Edit > Configure custom actions with the same commands), then restart
+  Thunar (`thunar -q`). <submenu> needs Thunar 4.18+; older versions ignore it.
+
+  The extract patterns are a curated subset of the extensions baler reads (the complete,
+  generated list is the MimeType= line of com.amazynk.Baler.desktop; Thunar matches file
+  names, not MIME types).
+-->
+<actions>
+<action>
+	<icon>archive-extract</icon>
+	<name>Extract here</name>
+	<submenu>baler</submenu>
+	<unique-id>com.amazynk.Baler.extract-here</unique-id>
+	<command>baler --gui --extract-here %F</command>
+	<description>Extract next to the archive without spilling loose files</description>
+	<range></range>
+	<patterns>*.zip;*.7z;*.7z.001;*.rar;*.tar;*.tar.*;*.tgz;*.tbz;*.tbz2;*.txz;*.tzst;*.tlz;*.tlz4;*.taz;*.gz;*.bz2;*.xz;*.zst;*.lz4;*.lz;*.lzma;*.lzo;*.Z;*.br;*.sz;*.cab;*.cpio;*.deb;*.rpm;*.ar;*.a;*.xar;*.pkg;*.wim;*.esd;*.lzh;*.lha;*.arj;*.arc;*.zoo;*.ace;*.sit;*.sea;*.lzx;*.dms</patterns>
+	<other-files/>
+</action>
+<action>
+	<icon>archive-extract</icon>
+	<name>Extract to folder</name>
+	<submenu>baler</submenu>
+	<unique-id>com.amazynk.Baler.extract-to-folder</unique-id>
+	<command>baler --gui --extract-to-folder %F</command>
+	<description>Extract each archive into a folder named after it</description>
+	<range></range>
+	<patterns>*.zip;*.7z;*.7z.001;*.rar;*.tar;*.tar.*;*.tgz;*.tbz;*.tbz2;*.txz;*.tzst;*.tlz;*.tlz4;*.taz;*.gz;*.bz2;*.xz;*.zst;*.lz4;*.lz;*.lzma;*.lzo;*.Z;*.br;*.sz;*.cab;*.cpio;*.deb;*.rpm;*.ar;*.a;*.xar;*.pkg;*.wim;*.esd;*.lzh;*.lha;*.arj;*.arc;*.zoo;*.ace;*.sit;*.sea;*.lzx;*.dms</patterns>
+	<other-files/>
+</action>
+<action>
+	<icon>com.amazynk.Baler</icon>
+	<name>Test archive</name>
+	<submenu>baler</submenu>
+	<unique-id>com.amazynk.Baler.test</unique-id>
+	<command>baler --gui --test %F</command>
+	<description>Verify archive checksums</description>
+	<range></range>
+	<patterns>*.zip;*.7z;*.7z.001;*.rar;*.tar;*.tar.*;*.tgz;*.tbz;*.tbz2;*.txz;*.tzst;*.tlz;*.tlz4;*.taz;*.gz;*.bz2;*.xz;*.zst;*.lz4;*.lz;*.lzma;*.lzo;*.Z;*.br;*.sz;*.cab;*.cpio;*.deb;*.rpm;*.ar;*.a;*.xar;*.pkg;*.wim;*.esd;*.lzh;*.lha;*.arj;*.arc;*.zoo;*.ace;*.sit;*.sea;*.lzx;*.dms</patterns>
+	<other-files/>
+</action>
+<action>
+	<icon>archive-insert</icon>
+	<name>Compress to .zip</name>
+	<submenu>baler</submenu>
+	<unique-id>com.amazynk.Baler.compress-zip</unique-id>
+	<command>baler --gui --compress zip %F</command>
+	<description>Create one .zip archive next to the selection</description>
+	<range></range>
+	<patterns>*</patterns>
+	<directories/>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
+<action>
+	<icon>archive-insert</icon>
+	<name>Compress to .7z</name>
+	<submenu>baler</submenu>
+	<unique-id>com.amazynk.Baler.compress-7z</unique-id>
+	<command>baler --gui --compress 7z %F</command>
+	<description>Create one .7z archive next to the selection</description>
+	<range></range>
+	<patterns>*</patterns>
+	<directories/>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
+<action>
+	<icon>archive-insert</icon>
+	<name>Compress to .tar.zst</name>
+	<submenu>baler</submenu>
+	<unique-id>com.amazynk.Baler.compress-tar-zst</unique-id>
+	<command>baler --gui --compress tar.zst %F</command>
+	<description>Create one .tar.zst archive next to the selection</description>
+	<range></range>
+	<patterns>*</patterns>
+	<directories/>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
+</actions>

@@ -1,0 +1,81 @@
+[package]
+name = "baler-engine"
+description = "Archive orchestration for baler: detection, nesting, parallel pipelines"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-codec-bzip2.workspace = true
+crc32fast.workspace = true
+baler-codec-deflate.workspace = true
+baler-codec-gzip.workspace = true
+baler-codec-lz4.workspace = true
+baler-codec-lzip.workspace = true
+baler-codec-xz.workspace = true
+baler-codec-zstd.workspace = true
+# Legacy and other single-stream compressors.
+baler-codec-brotli.workspace = true
+baler-codec-compress.workspace = true
+baler-codec-freeze.workspace = true
+baler-codec-lzfse.workspace = true
+baler-codec-lzma-alone.workspace = true
+baler-codec-lzop.workspace = true
+baler-codec-mscompress.workspace = true
+baler-codec-pack.workspace = true
+baler-codec-snappy.workspace = true
+baler-codec-zlib.workspace = true
+baler-core.workspace = true
+baler-format-rar.workspace = true
+baler-format-sevenz.workspace = true
+baler-format-tar.workspace = true
+baler-format-zip.workspace = true
+baler-io.workspace = true
+# Legacy and other multi-entry archives (read-only).
+baler-format-ace = { path = "../formats/ace" }
+baler-format-amiga = { path = "../formats/amiga" }
+baler-format-ar = { path = "../formats/ar" }
+baler-format-arc = { path = "../formats/arc" }
+baler-format-arj = { path = "../formats/arj" }
+baler-format-cab = { path = "../formats/cab" }
+baler-format-legacy = { path = "../formats/legacy" }
+baler-format-chm = { path = "../formats/chm" }
+baler-format-alz = { path = "../formats/alz" }
+baler-format-egg = { path = "../formats/egg" }
+baler-format-aar = { path = "../formats/aar" }
+baler-codec-pbzx.workspace = true
+baler-format-cpio = { path = "../formats/cpio" }
+# Disk images and file systems (read-only).
+baler-format-disk = { path = "../formats/disk" }
+baler-format-game = { path = "../formats/game" }
+baler-format-lha = { path = "../formats/lha" }
+baler-format-mpq = { path = "../formats/mpq" }
+baler-format-msi = { path = "../formats/msi" }
+baler-format-nsis = { path = "../formats/nsis" }
+baler-format-stuffit = { path = "../formats/stuffit" }
+baler-format-wim = { path = "../formats/wim" }
+baler-format-xar = { path = "../formats/xar" }
+baler-format-zpaq = { path = "../formats/zpaq" }
+baler-format-zoo = { path = "../formats/zoo" }
+# PAR2 recovery data (create, verify, repair).
+baler-par2 = { path = "../formats/par2" }
+foldhash = "0.2.0"
+rayon.workspace = true
+tempfile.workspace = true
+walkdir.workspace = true
+
+# Extended attributes and SEEK_HOLE/SEEK_DATA via rustix (raw syscalls on Linux, libc
+# bindings on macOS; nothing compiled from C).
+[target.'cfg(any(target_os = "linux", target_os = "android", target_os = "macos"))'.dependencies]
+rustix = { version = "1.1.6", default-features = false, features = ["fs", "std"] }
+xattr = { version = "1.7.0", default-features = false }
+
+[dev-dependencies]
+flate2.workspace = true
+sevenz-rust2.workspace = true
+tar.workspace = true
+zip.workspace = true
+
+[lints]
+workspace = true

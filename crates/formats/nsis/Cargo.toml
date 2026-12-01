@@ -1,0 +1,20 @@
+[package]
+name = "baler-format-nsis"
+description = "NSIS installer reading for baler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-codec-deflate.workspace = true
+baler-core.workspace = true
+baler-format-legacy = { path = "../legacy" }
+compcol = { workspace = true, features = ["bcj"] }
+lzma-rust2.workspace = true
+
+[dev-dependencies]
+crc32fast.workspace = true
+
+[lints]
+workspace = true

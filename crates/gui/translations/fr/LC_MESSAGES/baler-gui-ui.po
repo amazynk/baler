@@ -1,0 +1,1774 @@
+# French translation of baler-gui.
+# This file is distributed under the same license as baler (GPL-3.0-or-later).
+msgid ""
+msgstr ""
+"Project-Id-Version: baler-gui 0.1.0\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: crates/gui/src/browsing.rs:713
+msgid ", packed to {}"
+msgstr ", compressé à {}"
+
+#: crates/gui/src/browsing.rs:1081 crates/gui/src/browsing.rs:1150
+msgid ", skipped {} unsafe"
+msgstr ", {} ignoré(s) par sécurité"
+
+#: crates/gui/src/format.rs:62
+msgid "1 s left"
+msgstr "1 s restante"
+
+#: crates/gui/src/browsing.rs:865 crates/gui/src/panes.rs:89
+msgid "A folder. Press Enter to open it."
+msgstr "Un dossier. Appuyez sur Entrée pour l’ouvrir."
+
+#: crates/gui/ui/app.slint:535
+msgid "A report was saved on this computer. It holds the version, the system and where baler stopped, but no file names or archive contents. Nothing is sent: to report the crash, copy it into a new issue."
+msgstr "Un rapport a été enregistré sur cet ordinateur. Il contient la version, le système et l’endroit où baler s’est arrêté, mais aucun nom de fichier ni contenu d’archive. Rien n’est envoyé : pour signaler le plantage, copiez-le dans un nouveau ticket."
+
+#: crates/gui/ui/settings.slint:77
+msgid "Accent colour"
+msgstr "Couleur d’accentuation"
+
+#: crates/gui/ui/browse.slint:499
+msgid "Add"
+msgstr "Ajouter"
+
+#: crates/gui/ui/app.slint:209 crates/gui/src/browsing.rs:70
+msgid "Add files…"
+msgstr "Ajouter des fichiers…"
+
+#: crates/gui/src/browsing.rs:1263
+msgid "Add to the archive"
+msgstr "Ajouter à l’archive"
+
+#: crates/gui/src/browsing.rs:1296
+msgid "Adding cancelled"
+msgstr "Ajout annulé"
+
+#: crates/gui/src/browsing.rs:1275
+msgid "Adding {} to {}"
+msgstr "Ajout de {} à {}"
+
+#: crates/gui/ui/browse.slint:1215
+msgid "Add…"
+msgstr "Ajouter…"
+
+#: crates/gui/ui/settings.slint:248
+msgid "Advanced"
+msgstr "Avancé"
+
+#: crates/gui/ui/settings.slint:188
+msgid "After a crash, baler offers the report it saved on this computer, to copy into an issue. Nothing is ever sent by itself."
+msgstr "Après un plantage, baler propose le rapport enregistré sur cet ordinateur, à copier dans un ticket. Rien n’est jamais envoyé automatiquement."
+
+#: crates/gui/src/dialogs.rs:32
+msgid "All files"
+msgstr "Tous les fichiers"
+
+#: crates/gui/src/browsing.rs:868
+msgid "An archive inside this one. Open it like a folder."
+msgstr "Une archive dans celle-ci. Ouvrez-la comme un dossier."
+
+#: crates/gui/ui/settings.slint:108
+msgid "Animations"
+msgstr "Animations"
+
+#: crates/gui/ui/settings.slint:248
+msgid "Appearance"
+msgstr "Apparence"
+
+#: crates/gui/src/format.rs:113
+msgid "Apr"
+msgstr "avr."
+
+#: crates/gui/ui/app.slint:196
+msgid "Archive"
+msgstr "Archive"
+
+#: crates/gui/ui/app.slint:397 crates/gui/ui/app.slint:420
+msgid "Archive comment"
+msgstr "Commentaire de l’archive"
+
+#: crates/gui/ui/browse.slint:1371
+msgid "Archive inside this one"
+msgstr "Archive dans celle-ci"
+
+#: crates/gui/src/format.rs:280
+msgid "Archive · opens like a folder"
+msgstr "Archive · s’ouvre comme un dossier"
+
+#: crates/gui/src/browsing.rs:782 crates/gui/src/dialogs.rs:31
+msgid "Archives"
+msgstr "Archives"
+
+#: crates/gui/src/format.rs:221
+msgid "Audio"
+msgstr "Audio"
+
+#: crates/gui/src/format.rs:117
+msgid "Aug"
+msgstr "août"
+
+#: crates/gui/ui/settings.slint:213
+msgid "Automatic"
+msgstr "Automatique"
+
+#: crates/gui/ui/settings.slint:208
+msgid "Automatic draws with the GPU and switches to software drawing when the GPU can't be used (no driver, virtual machines, remote desktop). Takes effect the next time baler starts."
+msgstr "Automatique dessine avec le GPU et passe au rendu logiciel quand le GPU est inutilisable (pas de pilote, machines virtuelles, bureau à distance). Prend effet au prochain démarrage de baler."
+
+#: crates/gui/ui/widgets.slint:211
+msgid "Back"
+msgstr "Précédent"
+
+#: crates/gui/src/create.rs:276
+msgid "Balanced"
+msgstr "Équilibré"
+
+#: crates/gui/src/panes.rs:560
+msgid "Binary"
+msgstr "Binaire"
+
+#: crates/gui/src/panes.rs:555
+msgid "Binary · showing the first {}"
+msgstr "Binaire · {} premiers affichés"
+
+#: crates/gui/ui/settings.slint:78
+msgid "Buttons, selection and progress."
+msgstr "Boutons, sélection et progression."
+
+#: crates/gui/ui/action.slint:49 crates/gui/ui/app.slint:358 crates/gui/ui/app.slint:379 crates/gui/ui/app.slint:391
+msgid "Cancel"
+msgstr "Annuler"
+
+#: crates/gui/src/errors.rs:51 crates/gui/src/panes.rs:271
+msgid "Cancelled"
+msgstr "Annulé"
+
+#: crates/gui/ui/app.slint:499
+msgid "Checksum progress"
+msgstr "Progression des sommes de contrôle"
+
+#: crates/gui/src/browsing.rs:759
+msgid "Checksum stored · Test to verify it"
+msgstr "Somme de contrôle enregistrée · Testez pour la vérifier"
+
+#: crates/gui/ui/app.slint:485
+msgid "Checksums"
+msgstr "Sommes de contrôle"
+
+#: crates/gui/src/panes.rs:305
+msgid "Checksums copied"
+msgstr "Sommes de contrôle copiées"
+
+#: crates/gui/ui/app.slint:219 crates/gui/ui/browse.slint:947 crates/gui/src/browsing.rs:68
+msgid "Checksums…"
+msgstr "Sommes de contrôle…"
+
+#: crates/gui/src/browsing.rs:1001
+msgid "Choose files to compress"
+msgstr "Choisir les fichiers à compresser"
+
+#: crates/gui/ui/browse.slint:436 crates/gui/ui/browse.slint:458
+msgid "Choose where to extract"
+msgstr "Choisir où extraire"
+
+#: crates/gui/ui/browse.slint:286
+msgid "Clear the search"
+msgstr "Effacer la recherche"
+
+#: crates/gui/ui/action.slint:50 crates/gui/ui/app.slint:480 crates/gui/ui/app.slint:529 crates/gui/ui/app.slint:580
+msgid "Close"
+msgstr "Fermer"
+
+#: crates/gui/ui/titlebar.slint:154
+msgid "Close tab"
+msgstr "Fermer l’onglet"
+
+#: crates/gui/ui/app.slint:190 crates/gui/ui/titlebar.slint:104
+msgid "Close window"
+msgstr "Fermer la fenêtre"
+
+#: crates/gui/ui/settings.slint:92
+msgid "Comfortable"
+msgstr "Confortable"
+
+#: crates/gui/ui/app.slint:238 crates/gui/src/browsing.rs:80
+msgid "Comfortable rows"
+msgstr "Lignes confortables"
+
+#: crates/gui/src/window.rs:363
+msgid "Command copied"
+msgstr "Commande copiée"
+
+#: crates/gui/ui/browse.slint:1210 crates/gui/src/panes.rs:162
+msgid "Comment"
+msgstr "Commentaire"
+
+#: crates/gui/src/panes.rs:489
+msgid "Comment saved"
+msgstr "Commentaire enregistré"
+
+#: crates/gui/ui/settings.slint:92
+msgid "Compact"
+msgstr "Compact"
+
+#: crates/gui/ui/settings.slint:87
+msgid "Compact also shows packed size and ratio."
+msgstr "Le mode compact affiche aussi la taille compressée et le taux."
+
+#: crates/gui/ui/app.slint:242 crates/gui/src/browsing.rs:79
+msgid "Compact rows"
+msgstr "Lignes compactes"
+
+#: crates/gui/ui/create.slint:363
+msgid "Compare all formats"
+msgstr "Comparer tous les formats"
+
+#: crates/gui/ui/create.slint:384
+msgid "Compare all {} formats"
+msgstr "Comparer les {} formats"
+
+#: crates/gui/ui/create.slint:555
+msgid "Compress"
+msgstr "Compresser"
+
+#: crates/gui/src/create.rs:171
+msgid "Compress {}"
+msgstr "Compresser {}"
+
+#: crates/gui/src/create.rs:176
+msgid "Compress {} item"
+msgid_plural "Compress {} items"
+msgstr[0] "Compresser {} élément"
+msgstr[1] "Compresser {} éléments"
+
+#: crates/gui/src/actions.rs:43
+msgid "Compressing to .{}"
+msgstr "Compression en .{}"
+
+#: crates/gui/src/create.rs:459 crates/gui/src/screenshot.rs:463
+msgid "Compressing to {}"
+msgstr "Compression vers {}"
+
+#: crates/gui/src/create.rs:482
+msgid "Compression cancelled"
+msgstr "Compression annulée"
+
+#: crates/gui/src/browsing.rs:913
+msgid "Contains"
+msgstr "Contient"
+
+#: crates/gui/src/browsing.rs:1189
+msgid "Copied {}; paste them in a file manager"
+msgstr "{} copié(s) ; collez-les dans un gestionnaire de fichiers"
+
+#: crates/gui/ui/app.slint:548
+msgid "Copy"
+msgstr "Copier"
+
+#: crates/gui/ui/app.slint:523
+msgid "Copy all"
+msgstr "Tout copier"
+
+#: crates/gui/src/browsing.rs:1196
+msgid "Copy cancelled"
+msgstr "Copie annulée"
+
+#: crates/gui/ui/create.slint:535
+msgid "Copy command"
+msgstr "Copier la commande"
+
+#: crates/gui/src/browsing.rs:1200
+msgid "Copy failed: {}"
+msgstr "Échec de la copie : {}"
+
+#: crates/gui/ui/browse.slint:943 crates/gui/src/browsing.rs:67
+msgid "Copy to clipboard"
+msgstr "Copier dans le presse-papiers"
+
+#: crates/gui/src/browsing.rs:1170
+msgid "Copying {}"
+msgstr "Copie de {}"
+
+#: crates/gui/src/app.rs:232 crates/gui/src/browsing.rs:1195 crates/gui/src/panes.rs:306
+msgid "Could not use the clipboard: {}"
+msgstr "Impossible d’utiliser le presse-papiers : {}"
+
+#: crates/gui/src/browsing.rs:1297
+msgid "Couldn't add: {}"
+msgstr "Ajout impossible : {}"
+
+#: crates/gui/src/create.rs:485
+msgid "Couldn't create {}: {}"
+msgstr "Impossible de créer {} : {}"
+
+#: crates/gui/src/browsing.rs:1335
+msgid "Couldn't delete: {}"
+msgstr "Suppression impossible : {}"
+
+#: crates/gui/src/browsing.rs:336
+msgid "Couldn't list {}: {}"
+msgstr "Impossible de lister {} : {}"
+
+#: crates/gui/src/create.rs:226
+msgid "Couldn't measure the files: {}"
+msgstr "Impossible de mesurer les fichiers : {}"
+
+#: crates/gui/src/inplace.rs:71 crates/gui/src/inplace.rs:79 crates/gui/src/inplace.rs:106 crates/gui/src/inplace.rs:127
+msgid "Couldn't open it: {}"
+msgstr "Impossible de l’ouvrir : {}"
+
+#: crates/gui/src/app.rs:238
+msgid "Couldn't open the browser: {}"
+msgstr "Impossible d’ouvrir le navigateur : {}"
+
+#: crates/gui/src/browsing.rs:202 crates/gui/src/window.rs:242 crates/gui/src/window.rs:407 crates/gui/src/window.rs:534
+msgid "Couldn't open {}: {}"
+msgstr "Impossible d’ouvrir {} : {}"
+
+#: crates/gui/src/window.rs:527
+msgid "Couldn't remember the password: {}"
+msgstr "Impossible de mémoriser le mot de passe : {}"
+
+#: crates/gui/src/browsing.rs:1377
+msgid "Couldn't rename: {}"
+msgstr "Renommage impossible : {}"
+
+#: crates/gui/src/panes.rs:493
+msgid "Couldn't save the comment: {}"
+msgstr "Impossible d’enregistrer le commentaire : {}"
+
+#: crates/gui/src/inplace.rs:230
+msgid "Couldn't update the archive: {}"
+msgstr "Impossible de mettre à jour l’archive : {}"
+
+#: crates/gui/src/create.rs:185
+msgid "Counting files…"
+msgstr "Comptage des fichiers…"
+
+#: crates/gui/src/app.rs:246
+msgid "Crash reports deleted"
+msgstr "Rapports de plantage supprimés"
+
+#: crates/gui/src/create.rs:479
+msgid "Created {}"
+msgstr "{} créé"
+
+#: crates/gui/ui/browse.slint:306
+msgid "Ctrl F"
+msgstr "Ctrl F"
+
+#: crates/gui/ui/start.slint:57
+msgid "Ctrl O to open · Ctrl N for a new archive"
+msgstr "Ctrl O pour ouvrir · Ctrl N pour une nouvelle archive"
+
+#: crates/gui/src/engine_backend.rs:467
+msgid "DMS disk images are read-only"
+msgstr "Les images disque DMS sont en lecture seule"
+
+#: crates/gui/src/panes.rs:374
+msgid "Damage found in {}"
+msgstr "Dommages trouvés dans {}"
+
+#: crates/gui/src/errors.rs:43
+msgid "Damaged {} data: {}"
+msgstr "Données {} endommagées : {}"
+
+#: crates/gui/src/browsing.rs:745
+msgid "Damaged · {}"
+msgstr "Endommagé · {}"
+
+#: crates/gui/src/panes.rs:365
+msgid "Damaged: {}. There isn't enough recovery data to repair it."
+msgstr "Endommagé : {}. Les données de récupération ne suffisent pas pour réparer."
+
+#: crates/gui/ui/settings.slint:71
+msgid "Dark"
+msgstr "Sombre"
+
+#: crates/gui/ui/app.slint:255 crates/gui/src/browsing.rs:82
+msgid "Dark theme"
+msgstr "Thème sombre"
+
+#: crates/gui/src/format.rs:121
+msgid "Dec"
+msgstr "déc."
+
+#: crates/gui/ui/app.slint:579 crates/gui/ui/browse.slint:958 crates/gui/src/browsing.rs:1316
+msgid "Delete"
+msgstr "Supprimer"
+
+#: crates/gui/src/browsing.rs:1333
+msgid "Delete cancelled"
+msgstr "Suppression annulée"
+
+#: crates/gui/src/browsing.rs:1314
+msgid "Delete {} from {}?"
+msgstr "Supprimer {} de {} ?"
+
+#: crates/gui/src/browsing.rs:1319
+msgid "Deleting {}"
+msgstr "Suppression de {}"
+
+#: crates/gui/ui/browse.slint:1134
+msgid "Details"
+msgstr "Détails"
+
+#: crates/gui/ui/browse.slint:1445
+msgid "Discard"
+msgstr "Abandonner"
+
+#: crates/gui/src/actions.rs:407
+msgid "Done"
+msgstr "Terminé"
+
+#: crates/gui/ui/browse.slint:1705 crates/gui/ui/start.slint:25 crates/gui/ui/start.slint:158
+msgid "Drop an archive to open it, or files to compress"
+msgstr "Déposez une archive pour l’ouvrir, ou des fichiers pour les compresser"
+
+#: crates/gui/ui/browse.slint:1705
+msgid "Drop files to add them to this archive, or an archive to open it"
+msgstr "Déposez des fichiers pour les ajouter à cette archive, ou une archive pour l’ouvrir"
+
+#: crates/gui/ui/browse.slint:973
+msgid "Edit archive comment…"
+msgstr "Modifier le commentaire de l’archive…"
+
+#: crates/gui/ui/browse.slint:1215
+msgid "Edit…"
+msgstr "Modifier…"
+
+#: crates/gui/src/browsing.rs:970 crates/gui/src/panes.rs:567
+msgid "Empty file"
+msgstr "Fichier vide"
+
+#: crates/gui/src/browsing.rs:756
+msgid "Encrypted · needs the password to read"
+msgstr "Chiffré · mot de passe requis pour lire"
+
+#: crates/gui/src/panes.rs:176
+msgid "Encrypted. Open it to enter the password."
+msgstr "Chiffré. Ouvrez-le pour saisir le mot de passe."
+
+#: crates/gui/src/panes.rs:94
+msgid "Encrypted. Open the file to enter the password."
+msgstr "Chiffré. Ouvrez le fichier pour saisir le mot de passe."
+
+#: crates/gui/src/browsing.rs:872
+msgid "Encrypted. The preview needs the password."
+msgstr "Chiffré. L’aperçu nécessite le mot de passe."
+
+#: crates/gui/ui/create.slint:204
+msgid "Encrypts file contents with AES-256."
+msgstr "Chiffre le contenu des fichiers avec AES-256."
+
+#: crates/gui/ui/app.slint:326
+msgid "Enter the password for {}."
+msgstr "Saisissez le mot de passe de {}."
+
+#: crates/gui/src/browsing.rs:918 crates/gui/src/panes.rs:154
+msgid "Entries"
+msgstr "Entrées"
+
+#: crates/gui/ui/create.slint:526
+msgid "Equivalent command"
+msgstr "Commande équivalente"
+
+#: crates/gui/ui/browse.slint:401
+msgid "Extract"
+msgstr "Extraire"
+
+#: crates/gui/ui/app.slint:198 crates/gui/ui/browse.slint:386 crates/gui/ui/browse.slint:415 crates/gui/ui/browse.slint:423
+msgid "Extract here"
+msgstr "Extraire ici"
+
+#: crates/gui/src/browsing.rs:1112
+msgid "Extract to"
+msgstr "Extraire vers"
+
+#: crates/gui/ui/app.slint:203 crates/gui/ui/browse.slint:427 crates/gui/ui/browse.slint:939 crates/gui/src/browsing.rs:66
+msgid "Extract to…"
+msgstr "Extraire vers…"
+
+#: crates/gui/src/browsing.rs:1076
+msgid "Extracted {}"
+msgstr "{} extrait(s)"
+
+#: crates/gui/src/browsing.rs:1078 crates/gui/src/browsing.rs:1145
+msgid "Extracted {} to {}"
+msgstr "{} extrait(s) vers {}"
+
+#: crates/gui/src/inplace.rs:120
+msgid "Extracted, but the file isn't on disk (the demo backend writes nothing)"
+msgstr "Extrait, mais le fichier n’est pas sur le disque (le moteur de démonstration n’écrit rien)"
+
+#: crates/gui/src/actions.rs:42 crates/gui/src/screenshot.rs:206
+msgid "Extracting"
+msgstr "Extraction"
+
+#: crates/gui/src/browsing.rs:1040
+msgid "Extracting {} next to the archive"
+msgstr "Extraction de {} à côté de l’archive"
+
+#: crates/gui/src/browsing.rs:1126 crates/gui/src/screenshot.rs:434
+msgid "Extracting {} to {}"
+msgstr "Extraction de {} vers {}"
+
+#: crates/gui/src/browsing.rs:1093 crates/gui/src/browsing.rs:1155
+msgid "Extraction cancelled"
+msgstr "Extraction annulée"
+
+#: crates/gui/src/browsing.rs:1091 crates/gui/src/browsing.rs:1098 crates/gui/src/browsing.rs:1159
+msgid "Extraction failed: {}"
+msgstr "Échec de l’extraction : {}"
+
+#: crates/gui/src/create.rs:275
+msgid "Fastest"
+msgstr "Le plus rapide"
+
+#: crates/gui/src/format.rs:111
+msgid "Feb"
+msgstr "févr."
+
+#: crates/gui/ui/app.slint:164 crates/gui/src/format.rs:226
+msgid "File"
+msgstr "Fichier"
+
+#: crates/gui/src/errors.rs:119
+msgid "File or folder not found"
+msgstr "Fichier ou dossier introuvable"
+
+#: crates/gui/ui/browse.slint:984 crates/gui/src/browsing.rs:776
+msgid "Files"
+msgstr "Fichiers"
+
+#: crates/gui/ui/browse.slint:262
+msgid "Filter this folder, or type > for a command"
+msgstr "Filtrer ce dossier, ou saisir > pour une commande"
+
+#: crates/gui/ui/browse.slint:1243 crates/gui/ui/browse.slint:1260
+msgid "First bytes (hex)"
+msgstr "Premiers octets (hex)"
+
+#: crates/gui/src/browsing.rs:836 crates/gui/src/browsing.rs:930 crates/gui/src/format.rs:275 crates/gui/src/format.rs:276
+msgid "Folder"
+msgstr "Dossier"
+
+#: crates/gui/src/browsing.rs:778
+msgid "Folders"
+msgstr "Dossiers"
+
+#: crates/gui/ui/browse.slint:646
+msgid "Folders in this archive"
+msgstr "Dossiers dans cette archive"
+
+#: crates/gui/ui/settings.slint:71
+msgid "Follow system"
+msgstr "Suivre le système"
+
+#: crates/gui/ui/settings.slint:66
+msgid "Follow system switches between light and dark with your OS, including scheduled night mode."
+msgstr "« Suivre le système » alterne entre clair et sombre avec votre système, y compris le mode nuit programmé."
+
+#: crates/gui/ui/app.slint:247 crates/gui/src/browsing.rs:83
+msgid "Follow the system theme"
+msgstr "Suivre le thème du système"
+
+#: crates/gui/ui/settings.slint:129
+msgid "Follows the system unless you pick one. Takes effect at once."
+msgstr "Suit le système sauf choix contraire. Effet immédiat."
+
+#: crates/gui/src/format.rs:219
+msgid "Font"
+msgstr "Police"
+
+#: crates/gui/ui/create.slint:217
+msgid "For upload limits and removable drives."
+msgstr "Pour les limites d’envoi et les supports amovibles."
+
+#: crates/gui/ui/create.slint:410 crates/gui/src/panes.rs:153
+msgid "Format"
+msgstr "Format"
+
+#: crates/gui/ui/widgets.slint:211
+msgid "Forward"
+msgstr "Suivant"
+
+#: crates/gui/ui/settings.slint:213
+msgid "GPU"
+msgstr "GPU"
+
+#: crates/gui/ui/settings.slint:248
+msgid "General"
+msgstr "Général"
+
+#: crates/gui/src/browsing.rs:72
+msgid "Go up a level"
+msgstr "Remonter d’un niveau"
+
+#: crates/gui/ui/settings.slint:82
+msgid "Green"
+msgstr "Vert"
+
+#: crates/gui/ui/app.slint:544
+msgid "Hide report"
+msgstr "Masquer le rapport"
+
+#: crates/gui/ui/app.slint:340
+msgid "Hide the password"
+msgstr "Masquer le mot de passe"
+
+#: crates/gui/ui/browse.slint:561 crates/gui/ui/browse.slint:1326
+msgid "Hide the preview (F3)"
+msgstr "Masquer l’aperçu (F3)"
+
+#: crates/gui/ui/create.slint:181
+msgid "Higher level"
+msgstr "Niveau supérieur"
+
+#: crates/gui/ui/create.slint:193
+msgid "Higher packs smaller and takes longer. Sizes above use this level."
+msgstr "Un niveau plus élevé compresse davantage mais prend plus de temps. Les tailles ci-dessus utilisent ce niveau."
+
+#: crates/gui/src/format.rs:213
+msgid "Image"
+msgstr "Image"
+
+#: crates/gui/ui/browse.slint:642
+msgid "In this archive"
+msgstr "Dans cette archive"
+
+#: crates/gui/src/app.rs:507
+msgid "In use now: GPU (femtovg on wgpu)."
+msgstr "Utilisé actuellement : GPU (femtovg sur wgpu)."
+
+#: crates/gui/src/app.rs:508
+msgid "In use now: software drawing."
+msgstr "Utilisé actuellement : rendu logiciel."
+
+#: crates/gui/ui/settings.slint:81
+msgid "Indigo"
+msgstr "Indigo"
+
+#: crates/gui/src/browsing.rs:750
+msgid "Intact · checksum verified"
+msgstr "Intact · somme de contrôle vérifiée"
+
+#: crates/gui/src/browsing.rs:906
+msgid "Intact · {} checked"
+msgstr "Intact · {} vérifié(s)"
+
+#: crates/gui/src/panes.rs:339
+msgid "Intact: the {} file checks out against the recovery data"
+msgid_plural "Intact: all {} files check out against the recovery data"
+msgstr[0] "Intact : {} fichier correspond aux données de récupération"
+msgstr[1] "Intact : les {} fichiers correspondent aux données de récupération"
+
+#: crates/gui/src/errors.rs:121
+msgid "It already exists"
+msgstr "Il existe déjà"
+
+#: crates/gui/src/errors.rs:135
+msgid "It can't be moved to another drive"
+msgstr "Impossible de le déplacer vers un autre lecteur"
+
+#: crates/gui/src/errors.rs:129
+msgid "It is a file, not a folder"
+msgstr "C’est un fichier, pas un dossier"
+
+#: crates/gui/src/errors.rs:128
+msgid "It is a folder, not a file"
+msgstr "C’est un dossier, pas un fichier"
+
+#: crates/gui/src/engine_backend.rs:523
+msgid "It is inside an archive that can't be changed. {}"
+msgstr "Il se trouve dans une archive non modifiable. {}"
+
+#: crates/gui/src/format.rs:110
+msgid "Jan"
+msgstr "janv."
+
+#: crates/gui/src/format.rs:116
+msgid "Jul"
+msgstr "juil."
+
+#: crates/gui/src/format.rs:115
+msgid "Jun"
+msgstr "juin"
+
+#: crates/gui/ui/browse.slint:885
+msgid "Kind"
+msgstr "Type"
+
+#: crates/gui/ui/settings.slint:128 crates/gui/ui/settings.slint:143
+msgid "Language"
+msgstr "Langue"
+
+#: crates/gui/ui/create.slint:192
+msgid "Level"
+msgstr "Niveau"
+
+#: crates/gui/ui/settings.slint:71
+msgid "Light"
+msgstr "Clair"
+
+#: crates/gui/ui/app.slint:251 crates/gui/src/browsing.rs:81
+msgid "Light theme"
+msgstr "Thème clair"
+
+#: crates/gui/ui/settings.slint:86 crates/gui/ui/settings.slint:91
+msgid "List density"
+msgstr "Densité de la liste"
+
+#: crates/gui/ui/browse.slint:1398 crates/gui/src/browsing.rs:876
+msgid "Loading preview…"
+msgstr "Chargement de l’aperçu…"
+
+#: crates/gui/src/window.rs:459
+msgid "Looking in the keychain…"
+msgstr "Recherche dans le trousseau…"
+
+#: crates/gui/ui/create.slint:166
+msgid "Lower level"
+msgstr "Niveau inférieur"
+
+#: crates/gui/src/format.rs:112
+msgid "Mar"
+msgstr "mars"
+
+#: crates/gui/ui/app.slint:267 crates/gui/ui/titlebar.slint:98
+msgid "Maximise"
+msgstr "Agrandir"
+
+#: crates/gui/src/format.rs:114
+msgid "May"
+msgstr "mai"
+
+#: crates/gui/ui/create.slint:348
+msgid "Measuring a sample of your files…"
+msgstr "Mesure d’un échantillon de vos fichiers…"
+
+#: crates/gui/src/browsing.rs:848
+msgid "Method"
+msgstr "Méthode"
+
+#: crates/gui/ui/app.slint:262 crates/gui/ui/titlebar.slint:92
+msgid "Minimise"
+msgstr "Réduire"
+
+#: crates/gui/src/browsing.rs:859
+msgid "Mode"
+msgstr "Mode"
+
+#: crates/gui/ui/browse.slint:886 crates/gui/src/browsing.rs:856
+msgid "Modified"
+msgstr "Modifié"
+
+#: crates/gui/ui/create.slint:454 crates/gui/ui/create.slint:475
+msgid "More options"
+msgstr "Plus d’options"
+
+#: crates/gui/ui/browse.slint:881 crates/gui/ui/create.slint:428
+msgid "Name"
+msgstr "Nom"
+
+#: crates/gui/ui/app.slint:433 crates/gui/ui/app.slint:447
+msgid "Name encoding"
+msgstr "Encodage des noms"
+
+#: crates/gui/ui/browse.slint:1495
+msgid "Name encoding: {}. Change…"
+msgstr "Encodage des noms : {}. Changer…"
+
+#: crates/gui/src/browsing.rs:921 crates/gui/src/panes.rs:159
+msgid "Names"
+msgstr "Noms"
+
+#: crates/gui/src/engine_backend.rs:1155 crates/gui/src/mock.rs:461
+msgid "Names can't be empty or contain /"
+msgstr "Les noms ne peuvent pas être vides ni contenir /"
+
+#: crates/gui/src/panes.rs:446
+msgid "Names shown as {}"
+msgstr "Noms affichés en {}"
+
+#: crates/gui/ui/browse.slint:1494
+msgid "Names: {}"
+msgstr "Noms : {}"
+
+#: crates/gui/ui/create.slint:289
+msgid "New archive"
+msgstr "Nouvelle archive"
+
+#: crates/gui/ui/app.slint:171 crates/gui/ui/start.slint:51 crates/gui/src/browsing.rs:74
+msgid "New archive…"
+msgstr "Nouvelle archive…"
+
+#: crates/gui/ui/app.slint:369
+msgid "New name"
+msgstr "Nouveau nom"
+
+#: crates/gui/src/engine_backend.rs:1055
+msgid "No format fits these files"
+msgstr "Aucun format ne convient à ces fichiers"
+
+#: crates/gui/src/browsing.rs:978 crates/gui/src/panes.rs:178
+msgid "No preview: {}"
+msgstr "Pas d’aperçu : {}"
+
+#: crates/gui/src/errors.rs:62
+msgid "No self-extractor stub at “{}”"
+msgstr "Aucun module d’auto-extraction à « {} »"
+
+#: crates/gui/ui/settings.slint:194
+msgid "No system keychain was found, so passwords can't be remembered."
+msgstr "Aucun trousseau système trouvé, les mots de passe ne peuvent donc pas être mémorisés."
+
+#: crates/gui/ui/create.slint:209
+msgid "None"
+msgstr "Aucun"
+
+#: crates/gui/src/browsing.rs:909
+msgid "Not tested yet · Test to verify"
+msgstr "Pas encore testé · Testez pour vérifier"
+
+#: crates/gui/src/browsing.rs:728
+msgid "Nothing here matches “{}”"
+msgstr "Rien ici ne correspond à « {} »"
+
+#: crates/gui/src/browsing.rs:726
+msgid "Nothing in this archive matches “{}”"
+msgstr "Rien dans cette archive ne correspond à « {} »"
+
+#: crates/gui/src/engine_backend.rs:1024 crates/gui/src/engine_backend.rs:1039 crates/gui/src/engine_backend.rs:1064 crates/gui/src/mock.rs:330
+msgid "Nothing to compress"
+msgstr "Rien à compresser"
+
+#: crates/gui/ui/settings.slint:114
+msgid "Notify when long jobs finish"
+msgstr "Notifier à la fin des tâches longues"
+
+#: crates/gui/src/format.rs:120
+msgid "Nov"
+msgstr "nov."
+
+#: crates/gui/src/format.rs:119
+msgid "Oct"
+msgstr "oct."
+
+#: crates/gui/ui/create.slint:238
+msgid "Off"
+msgstr "Non"
+
+#: crates/gui/ui/settings.slint:103
+msgid "Off: each archive gets its own window."
+msgstr "Désactivé : chaque archive a sa propre fenêtre."
+
+#: crates/gui/ui/settings.slint:187
+msgid "Offer to send crash reports"
+msgstr "Proposer d’envoyer les rapports de plantage"
+
+#: crates/gui/ui/app.slint:573
+msgid "Offer to send crash reports after a crash"
+msgstr "Proposer d’envoyer un rapport après un plantage"
+
+#: crates/gui/ui/app.slint:434
+msgid "Old archives store file names without saying how. Pick the encoding that shows them correctly; the archive is opened again with it."
+msgstr "Les anciennes archives stockent les noms de fichiers sans indiquer l’encodage. Choisissez celui qui les affiche correctement ; l’archive est rouverte avec lui."
+
+#: crates/gui/src/create.rs:324
+msgid "Only 7z and zip archives can be self-extracting."
+msgstr "Seules les archives 7z et zip peuvent être auto-extractibles."
+
+#: crates/gui/ui/settings.slint:115
+msgid "Only for jobs over 10 seconds while baler is in the background."
+msgstr "Uniquement pour les tâches de plus de 10 secondes lorsque baler est en arrière-plan."
+
+#: crates/gui/src/engine_backend.rs:1292 crates/gui/src/mock.rs:538 crates/gui/src/panes.rs:457
+msgid "Only zip archives keep a comment baler can change"
+msgstr "Seules les archives zip gardent un commentaire que baler peut modifier"
+
+#: crates/gui/ui/app.slint:359 crates/gui/ui/browse.slint:930 crates/gui/src/browsing.rs:892
+msgid "Open"
+msgstr "Ouvrir"
+
+#: crates/gui/src/dialogs.rs:30
+msgid "Open an archive"
+msgstr "Ouvrir une archive"
+
+#: crates/gui/src/browsing.rs:73
+msgid "Open another archive…"
+msgstr "Ouvrir une autre archive…"
+
+#: crates/gui/ui/settings.slint:102
+msgid "Open archives in tabs"
+msgstr "Ouvrir les archives dans des onglets"
+
+#: crates/gui/ui/app.slint:549
+msgid "Open issue page"
+msgstr "Ouvrir la page des tickets"
+
+#: crates/gui/ui/app.slint:176
+msgid "Open recent"
+msgstr "Ouvrir un élément récent"
+
+#: crates/gui/ui/start.slint:98
+msgid "Open {}"
+msgstr "Ouvrir {}"
+
+#: crates/gui/src/inplace.rs:83
+msgid "Opening {}"
+msgstr "Ouverture de {}"
+
+#: crates/gui/src/window.rs:381
+msgid "Opening {}…"
+msgstr "Ouverture de {}…"
+
+#: crates/gui/src/create.rs:277
+msgid "Opens anywhere"
+msgstr "S’ouvre partout"
+
+#: crates/gui/ui/create.slint:413
+msgid "Opens with"
+msgstr "S’ouvre avec"
+
+#: crates/gui/ui/app.slint:166 crates/gui/ui/start.slint:47
+msgid "Open…"
+msgstr "Ouvrir…"
+
+#: crates/gui/src/errors.rs:132
+msgid "Out of memory"
+msgstr "Mémoire insuffisante"
+
+#: crates/gui/ui/create.slint:233
+msgid "PAR2 files next to the archive that can repair damage later."
+msgstr "Fichiers PAR2 à côté de l’archive, qui pourront réparer des dommages plus tard."
+
+#: crates/gui/src/format.rs:218
+msgid "PDF document"
+msgstr "Document PDF"
+
+#: crates/gui/ui/browse.slint:883 crates/gui/src/browsing.rs:843 crates/gui/src/browsing.rs:917 crates/gui/src/panes.rs:156
+msgid "Packed"
+msgstr "Compressé"
+
+#: crates/gui/ui/app.slint:333 crates/gui/ui/create.slint:203
+msgid "Password"
+msgstr "Mot de passe"
+
+#: crates/gui/ui/meter.slint:95
+msgid "Peak {}"
+msgstr "Pic {}"
+
+#: crates/gui/src/errors.rs:120
+msgid "Permission denied"
+msgstr "Autorisation refusée"
+
+#: crates/gui/ui/create.slint:411
+msgid "Predicted size"
+msgstr "Taille estimée"
+
+#: crates/gui/src/panes.rs:165
+msgid "Press Enter to open it like a folder."
+msgstr "Appuyez sur Entrée pour l’ouvrir comme un dossier."
+
+#: crates/gui/ui/browse.slint:1287 crates/gui/ui/browse.slint:1308
+msgid "Preview"
+msgstr "Aperçu"
+
+#: crates/gui/src/format.rs:225
+msgid "Program"
+msgstr "Programme"
+
+#: crates/gui/src/engine_backend.rs:464 crates/gui/src/errors.rs:81
+msgid "RAR archives are read-only: RAR's licence forbids creating them. Convert it to change it"
+msgstr "Les archives RAR sont en lecture seule : la licence de RAR interdit d’en créer. Convertissez-la pour la modifier"
+
+#: crates/gui/ui/browse.slint:884
+msgid "Ratio"
+msgstr "Taux"
+
+#: crates/gui/src/browsing.rs:752
+msgid "Read without errors · no checksum to verify"
+msgstr "Lu sans erreur · aucune somme de contrôle à vérifier"
+
+#: crates/gui/ui/browse.slint:1508 crates/gui/src/panes.rs:166
+msgid "Read-only: {}"
+msgstr "Lecture seule : {}"
+
+#: crates/gui/src/panes.rs:507
+msgid "Reading {} file ({})…"
+msgid_plural "Reading {} files ({})…"
+msgstr[0] "Lecture de {} fichier ({})…"
+msgstr[1] "Lecture de {} fichiers ({})…"
+
+#: crates/gui/ui/create.slint:260
+msgid "Reads the new archive back and checks every file."
+msgstr "Relit la nouvelle archive et vérifie chaque fichier."
+
+#: crates/gui/ui/start.slint:86
+msgid "Recent"
+msgstr "Récents"
+
+#: crates/gui/ui/create.slint:232 crates/gui/ui/create.slint:237
+msgid "Recovery data"
+msgstr "Données de récupération"
+
+#: crates/gui/src/errors.rs:36
+msgid "Refused the unsafe link “{}” → “{}”: {}"
+msgstr "Lien dangereux « {} » → « {} » refusé : {}"
+
+#: crates/gui/src/errors.rs:26
+msgid "Refused the unsafe name “{}”: {}"
+msgstr "Nom dangereux « {} » refusé : {}"
+
+#: crates/gui/ui/app.slint:352
+msgid "Remember in the system keychain"
+msgstr "Mémoriser dans le trousseau système"
+
+#: crates/gui/ui/app.slint:364 crates/gui/ui/app.slint:380
+msgid "Rename"
+msgstr "Renommer"
+
+#: crates/gui/ui/browse.slint:953
+msgid "Rename…"
+msgstr "Renommer…"
+
+#: crates/gui/ui/settings.slint:207 crates/gui/ui/settings.slint:212
+msgid "Renderer"
+msgstr "Moteur de rendu"
+
+#: crates/gui/src/panes.rs:376
+msgid "Repair"
+msgstr "Réparer"
+
+#: crates/gui/src/panes.rs:404
+msgid "Repair cancelled"
+msgstr "Réparation annulée"
+
+#: crates/gui/src/panes.rs:405
+msgid "Repair failed: {}"
+msgstr "Échec de la réparation : {}"
+
+#: crates/gui/src/panes.rs:396
+msgid "Repaired: {}"
+msgstr "Réparé : {}"
+
+#: crates/gui/src/panes.rs:383
+msgid "Repairing from the recovery data"
+msgstr "Réparation à partir des données de récupération"
+
+#: crates/gui/src/app.rs:229
+msgid "Report copied; paste it into a new issue"
+msgstr "Rapport copié ; collez-le dans un nouveau ticket"
+
+#: crates/gui/ui/app.slint:267 crates/gui/ui/titlebar.slint:98
+msgid "Restore"
+msgstr "Restaurer"
+
+#: crates/gui/src/format.rs:212
+msgid "SVG image"
+msgstr "Image SVG"
+
+#: crates/gui/ui/app.slint:428
+msgid "Save comment"
+msgstr "Enregistrer le commentaire"
+
+#: crates/gui/src/create.rs:377
+msgid "Save the archive in"
+msgstr "Enregistrer l’archive dans"
+
+#: crates/gui/ui/create.slint:437
+msgid "Save to"
+msgstr "Enregistrer dans"
+
+#: crates/gui/ui/create.slint:444
+msgid "Save to {}"
+msgstr "Enregistrer dans {}"
+
+#: crates/gui/ui/settings.slint:270
+msgid "Saved to {}"
+msgstr "Enregistré dans {}"
+
+#: crates/gui/src/panes.rs:475
+msgid "Saving the comment of {}"
+msgstr "Enregistrement du commentaire de {}"
+
+#: crates/gui/ui/browse.slint:269
+msgid "Search"
+msgstr "Rechercher"
+
+#: crates/gui/src/browsing.rs:495
+msgid "Search failed: {}"
+msgstr "Échec de la recherche : {}"
+
+#: crates/gui/ui/browse.slint:586 crates/gui/ui/browse.slint:595
+msgid "Search in"
+msgstr "Rechercher dans"
+
+#: crates/gui/ui/browse.slint:262 crates/gui/ui/browse.slint:1045 crates/gui/src/browsing.rs:77
+msgid "Search the whole archive"
+msgstr "Rechercher dans toute l’archive"
+
+#: crates/gui/src/panes.rs:67
+msgid "Select a file to preview it"
+msgstr "Sélectionnez un fichier pour l’afficher en aperçu"
+
+#: crates/gui/ui/browse.slint:978 crates/gui/src/browsing.rs:71
+msgid "Select all"
+msgstr "Tout sélectionner"
+
+#: crates/gui/src/panes.rs:204
+msgid "Select files to compute their checksums"
+msgstr "Sélectionnez des fichiers pour calculer leurs sommes de contrôle"
+
+#: crates/gui/ui/create.slint:247 crates/gui/ui/create.slint:251
+msgid "Self-extracting (.exe)"
+msgstr "Auto-extractible (.exe)"
+
+#: crates/gui/src/format.rs:118
+msgid "Sep"
+msgstr "sept."
+
+#: crates/gui/ui/settings.slint:247 crates/gui/src/browsing.rs:75
+msgid "Settings"
+msgstr "Paramètres"
+
+#: crates/gui/src/format.rs:222
+msgid "Settings file"
+msgstr "Fichier de configuration"
+
+#: crates/gui/ui/app.slint:184
+msgid "Settings…"
+msgstr "Paramètres…"
+
+#: crates/gui/ui/settings.slint:109
+msgid "Short transitions; turned off automatically when the system asks for reduced motion."
+msgstr "Transitions courtes ; désactivées automatiquement lorsque le système demande de réduire les animations."
+
+#: crates/gui/ui/settings.slint:229
+msgid "Show Mac metadata files"
+msgstr "Afficher les métadonnées Mac"
+
+#: crates/gui/src/window.rs:222
+msgid "Show in Finder"
+msgstr "Afficher dans le Finder"
+
+#: crates/gui/src/window.rs:224
+msgid "Show in folder"
+msgstr "Afficher dans le dossier"
+
+#: crates/gui/ui/app.slint:228 crates/gui/src/browsing.rs:76
+msgid "Show or hide the preview"
+msgstr "Afficher ou masquer l’aperçu"
+
+#: crates/gui/ui/app.slint:340
+msgid "Show the password"
+msgstr "Afficher le mot de passe"
+
+#: crates/gui/ui/browse.slint:561
+msgid "Show the preview (F3)"
+msgstr "Afficher l’aperçu (F3)"
+
+#: crates/gui/ui/browse.slint:882 crates/gui/src/browsing.rs:853 crates/gui/src/browsing.rs:914 crates/gui/src/panes.rs:155
+msgid "Size"
+msgstr "Taille"
+
+#: crates/gui/src/create.rs:242
+msgid "Sizes and times measured on a {}% sample of your files"
+msgstr "Tailles et durées mesurées sur un échantillon de {} % de vos fichiers"
+
+#: crates/gui/src/create.rs:279
+msgid "Smallest"
+msgstr "Le plus petit"
+
+#: crates/gui/ui/settings.slint:213
+msgid "Software"
+msgstr "Logiciel"
+
+#: crates/gui/ui/browse.slint:732
+msgid "Sort by {}"
+msgstr "Trier par {}"
+
+#: crates/gui/src/format.rs:217
+msgid "Source code"
+msgstr "Code source"
+
+#: crates/gui/src/format.rs:204
+msgid "Source map"
+msgstr "Carte source"
+
+#: crates/gui/src/engine_backend.rs:527 crates/gui/src/errors.rs:79
+msgid "Split archives (.001, .002 …) can't be changed in place. Convert it to change it"
+msgstr "Les archives fractionnées (.001, .002 …) ne peuvent pas être modifiées sur place. Convertissez-la pour la modifier"
+
+#: crates/gui/ui/create.slint:216 crates/gui/ui/create.slint:226
+msgid "Split into volumes"
+msgstr "Fractionner en volumes"
+
+#: crates/gui/src/format.rs:224
+msgid "Spreadsheet data"
+msgstr "Données de tableur"
+
+#: crates/gui/src/jobs.rs:112
+msgid "Stalled"
+msgstr "Bloqué"
+
+#: crates/gui/ui/browse.slint:1464
+msgid "Status"
+msgstr "État"
+
+#: crates/gui/src/panes.rs:595
+msgid "Stored"
+msgstr "Enregistré"
+
+#: crates/gui/src/format.rs:210
+msgid "Stylesheet"
+msgstr "Feuille de style"
+
+#: crates/gui/src/app.rs:61
+msgid "System default"
+msgstr "Par défaut du système"
+
+#: crates/gui/ui/create.slint:259 crates/gui/ui/create.slint:263
+msgid "Test after creating"
+msgstr "Tester après la création"
+
+#: crates/gui/ui/app.slint:214 crates/gui/ui/browse.slint:964 crates/gui/ui/browse.slint:1528 crates/gui/src/browsing.rs:69
+msgid "Test archive"
+msgstr "Tester l’archive"
+
+#: crates/gui/src/browsing.rs:1241
+msgid "Test cancelled"
+msgstr "Test annulé"
+
+#: crates/gui/src/browsing.rs:1245
+msgid "Test failed: {}"
+msgstr "Échec du test : {}"
+
+#: crates/gui/src/actions.rs:44
+msgid "Testing"
+msgstr "Test"
+
+#: crates/gui/src/browsing.rs:1209
+msgid "Testing {}"
+msgstr "Test de {}"
+
+#: crates/gui/src/format.rs:214
+msgid "Text"
+msgstr "Texte"
+
+#: crates/gui/src/format.rs:241
+msgid "Text file"
+msgstr "Fichier texte"
+
+#: crates/gui/src/window.rs:490
+msgid "That password didn't work. Try again."
+msgstr "Ce mot de passe n’a pas fonctionné. Réessayez."
+
+#: crates/gui/ui/settings.slint:230
+msgid "The __MACOSX folder and the ._ files that macOS adds to archives. They hold file attributes, not content: extracting puts them back on the files on a Mac and leaves them out elsewhere."
+msgstr "Le dossier __MACOSX et les fichiers ._ que macOS ajoute aux archives. Ils contiennent des attributs de fichier, pas du contenu : l'extraction les remet sur les fichiers sur un Mac et les laisse de côté ailleurs."
+
+#: crates/gui/src/browsing.rs:1315
+msgid "The archive is rewritten without it. This can't be undone."
+msgstr "L’archive est réécrite sans cet élément. Cette action est irréversible."
+
+#: crates/gui/src/errors.rs:131
+msgid "The data is invalid"
+msgstr "Les données ne sont pas valides"
+
+#: crates/gui/src/mock.rs:223 crates/gui/src/mock.rs:235 crates/gui/src/mock.rs:986
+msgid "The demo archive is read-only"
+msgstr "L’archive de démonstration est en lecture seule"
+
+#: crates/gui/src/errors.rs:122
+msgid "The disk is full"
+msgstr "Le disque est plein"
+
+#: crates/gui/src/errors.rs:124
+msgid "The disk is read-only"
+msgstr "Le disque est en lecture seule"
+
+#: crates/gui/src/errors.rs:123
+msgid "The disk quota is used up"
+msgstr "Le quota de disque est épuisé"
+
+#: crates/gui/src/errors.rs:130
+msgid "The file ends too early; it may be incomplete"
+msgstr "Le fichier s’arrête trop tôt ; il est peut-être incomplet"
+
+#: crates/gui/src/errors.rs:133
+msgid "The file is in use"
+msgstr "Le fichier est en cours d’utilisation"
+
+#: crates/gui/src/errors.rs:125
+msgid "The file is too large for this file system"
+msgstr "Le fichier est trop volumineux pour ce système de fichiers"
+
+#: crates/gui/src/errors.rs:127
+msgid "The folder isn't empty"
+msgstr "Le dossier n’est pas vide"
+
+#: crates/gui/src/errors.rs:126
+msgid "The name isn't allowed on this file system"
+msgstr "Ce nom n’est pas autorisé sur ce système de fichiers"
+
+#: crates/gui/src/engine_backend.rs:1106
+msgid "The new archive failed its test at {}: {}"
+msgstr "La nouvelle archive a échoué au test à {} : {}"
+
+#: crates/gui/src/errors.rs:134
+msgid "The operation timed out"
+msgstr "L’opération a expiré"
+
+#: crates/gui/src/errors.rs:45
+msgid "The output would be larger than the {} limit"
+msgstr "La sortie dépasserait la limite de {}"
+
+#: crates/gui/src/window.rs:488
+msgid "The password in the keychain didn't work. Enter it again."
+msgstr "Le mot de passe du trousseau n’a pas fonctionné. Saisissez-le à nouveau."
+
+#: crates/gui/src/panes.rs:375
+msgid "The recovery data can repair it. Damaged files are rebuilt and checked before they replace anything."
+msgstr "Les données de récupération peuvent réparer cela. Les fichiers endommagés sont reconstruits et vérifiés avant de remplacer quoi que ce soit."
+
+#: crates/gui/src/panes.rs:402
+msgid "The repair left damage in {}"
+msgstr "La réparation a laissé des dommages dans {}"
+
+#: crates/gui/src/errors.rs:66
+msgid "The self-extractor stub “{}” isn't installed next to “{}”"
+msgstr "Le module d’auto-extraction « {} » n’est pas installé à côté de « {} »"
+
+#: crates/gui/src/panes.rs:273
+msgid "The stored CRC-32 differs for {}: the data is damaged"
+msgstr "Le CRC-32 enregistré diffère pour {} : les données sont endommagées"
+
+#: crates/gui/src/engine_backend.rs:1067
+msgid "The volume size can't be zero"
+msgstr "La taille des volumes ne peut pas être nulle"
+
+#: crates/gui/src/browsing.rs:1224
+msgid "The {} item is intact"
+msgid_plural "All {} items are intact"
+msgstr[0] "{} élément intact"
+msgstr[1] "Les {} éléments sont intacts"
+
+#: crates/gui/ui/settings.slint:65 crates/gui/ui/settings.slint:70
+msgid "Theme"
+msgstr "Thème"
+
+#: crates/gui/src/panes.rs:316
+msgid "There is no recovery data (.par2) next to this archive"
+msgstr "Aucune donnée de récupération (.par2) à côté de cette archive"
+
+#: crates/gui/src/browsing.rs:1254 crates/gui/src/inplace.rs:227
+msgid "This archive can't be changed. {}"
+msgstr "Cette archive ne peut pas être modifiée. {}"
+
+#: crates/gui/ui/app.slint:325
+msgid "This archive is encrypted"
+msgstr "Cette archive est chiffrée"
+
+#: crates/gui/src/errors.rs:49
+msgid "This file isn't an archive baler can read"
+msgstr "Ce fichier n’est pas une archive que baler sait lire"
+
+#: crates/gui/src/browsing.rs:724
+msgid "This folder is empty"
+msgstr "Ce dossier est vide"
+
+#: crates/gui/ui/create.slint:204
+msgid "This format can't be encrypted. Pick zip or 7z."
+msgstr "Ce format ne peut pas être chiffré. Choisissez zip ou 7z."
+
+#: crates/gui/src/engine_backend.rs:469
+msgid "This is a compressed file, not an archive"
+msgstr "Ceci est un fichier compressé, pas une archive"
+
+#: crates/gui/ui/create.slint:412
+msgid "Time (log scale)"
+msgstr "Durée (échelle log.)"
+
+#: crates/gui/src/format.rs:153
+msgid "Today"
+msgstr "Aujourd’hui"
+
+#: crates/gui/src/panes.rs:103
+msgid "Too large to preview (over {})"
+msgstr "Trop volumineux pour l’aperçu (plus de {})"
+
+#: crates/gui/src/engine_backend.rs:475
+msgid "Unknown format"
+msgstr "Format inconnu"
+
+#: crates/gui/ui/create.slint:248
+msgid "Unpacks itself when run; no archiver needed."
+msgstr "S’extrait tout seul à l’exécution ; aucun archiveur requis."
+
+#: crates/gui/ui/browse.slint:1437
+msgid "Update archive"
+msgstr "Mettre à jour l’archive"
+
+#: crates/gui/src/inplace.rs:225
+msgid "Update cancelled"
+msgstr "Mise à jour annulée"
+
+#: crates/gui/src/inplace.rs:222
+msgid "Updated {} in the archive"
+msgstr "{} mis à jour dans l’archive"
+
+#: crates/gui/src/inplace.rs:198
+msgid "Updating {} in {}"
+msgstr "Mise à jour de {} dans {}"
+
+#: crates/gui/src/panes.rs:348
+msgid "Verification cancelled"
+msgstr "Vérification annulée"
+
+#: crates/gui/src/panes.rs:349
+msgid "Verification failed: {}"
+msgstr "Échec de la vérification : {}"
+
+#: crates/gui/ui/browse.slint:968 crates/gui/src/browsing.rs:78
+msgid "Verify with recovery data"
+msgstr "Vérifier avec les données de récupération"
+
+#: crates/gui/src/panes.rs:323
+msgid "Verifying {} with its recovery data"
+msgstr "Vérification de {} avec ses données de récupération"
+
+#: crates/gui/src/format.rs:220
+msgid "Video"
+msgstr "Vidéo"
+
+#: crates/gui/ui/app.slint:226
+msgid "View"
+msgstr "Présentation"
+
+#: crates/gui/ui/app.slint:544
+msgid "View report"
+msgstr "Voir le rapport"
+
+#: crates/gui/src/create.rs:450
+msgid "Volume size should look like 700 MB or 4 GB"
+msgstr "La taille des volumes doit ressembler à 700 MB ou 4 GB"
+
+#: crates/gui/src/window.rs:691
+msgid "Wait for the current job to finish, or cancel it"
+msgstr "Attendez la fin de la tâche en cours, ou annulez-la"
+
+#: crates/gui/src/format.rs:211
+msgid "Web page"
+msgstr "Page web"
+
+#: crates/gui/ui/browse.slint:596
+msgid "Whole archive"
+msgstr "Toute l’archive"
+
+#: crates/gui/ui/browse.slint:1630
+msgid "Width of the details column"
+msgstr "Largeur de la colonne de détails"
+
+#: crates/gui/ui/app.slint:260
+msgid "Window"
+msgstr "Fenêtre"
+
+#: crates/gui/src/errors.rs:56
+msgid "Wrong password for {}"
+msgstr "Mot de passe incorrect pour {}"
+
+#: crates/gui/src/errors.rs:60
+msgid "Wrong password for {} (or the data is damaged)"
+msgstr "Mot de passe incorrect pour {} (ou données endommagées)"
+
+#: crates/gui/src/errors.rs:105
+msgid "a part of it is not a plain file name"
+msgstr "une partie n’est pas un simple nom de fichier"
+
+#: crates/gui/src/create.rs:290
+msgid "about {}"
+msgstr "environ {}"
+
+#: crates/gui/src/engine_backend.rs:799
+msgid "almost everything"
+msgstr "presque tout"
+
+#: crates/gui/src/engine_backend.rs:463
+msgid "baler can read {} compression but not write it"
+msgstr "baler sait lire la compression {} mais pas l’écrire"
+
+#: crates/gui/ui/app.slint:534
+msgid "baler crashed last time"
+msgstr "baler a planté la dernière fois"
+
+#: crates/gui/ui/app.slint:587
+msgid "baler settings"
+msgstr "Paramètres de baler"
+
+#: crates/gui/ui/app.slint:131
+msgid "differs from stored CRC"
+msgstr "diffère du CRC enregistré"
+
+#: crates/gui/src/mock.rs:448
+msgid "editing the generated photos folder"
+msgstr "le dossier de photos généré ne peut pas être modifié"
+
+#: crates/gui/src/format.rs:290
+msgid "encrypted"
+msgstr "chiffré"
+
+#: crates/gui/src/engine_backend.rs:797
+msgid "everything"
+msgstr "tout"
+
+#: crates/gui/src/errors.rs:101
+msgid "it contains a NUL character"
+msgstr "il contient un caractère NUL"
+
+#: crates/gui/src/errors.rs:100
+msgid "it contains “..”"
+msgstr "il contient « .. »"
+
+#: crates/gui/src/errors.rs:99
+msgid "it is a network or device path"
+msgstr "c’est un chemin réseau ou de périphérique"
+
+#: crates/gui/src/errors.rs:103
+msgid "it is not a relative path"
+msgstr "ce n’est pas un chemin relatif"
+
+#: crates/gui/src/errors.rs:104
+msgid "it is not a single name"
+msgstr "ce n’est pas un nom unique"
+
+#: crates/gui/src/errors.rs:98
+msgid "it starts with a Windows drive letter"
+msgstr "il commence par une lettre de lecteur Windows"
+
+#: crates/gui/ui/app.slint:131
+msgid "matches stored CRC"
+msgstr "correspond au CRC enregistré"
+
+#: crates/gui/src/engine_backend.rs:802
+msgid "most tools"
+msgstr "la plupart des outils"
+
+#: crates/gui/src/keychain.rs:51
+msgid "no keychain on this system"
+msgstr "aucun trousseau sur ce système"
+
+#: crates/gui/src/clipboard.rs:59
+msgid "nothing was extracted"
+msgstr "rien n’a été extrait"
+
+#: crates/gui/src/actions.rs:427
+msgid "some files failed"
+msgstr "certains fichiers ont échoué"
+
+#: crates/gui/src/format.rs:307
+msgid "stored"
+msgstr "stocké"
+
+#: crates/gui/src/format.rs:286
+msgid "stored as is"
+msgstr "stocké tel quel"
+
+#: crates/gui/src/errors.rs:102
+msgid "the name is empty"
+msgstr "le nom est vide"
+
+#: crates/gui/src/errors.rs:106
+msgid "the target is an absolute path"
+msgstr "la cible est un chemin absolu"
+
+#: crates/gui/src/errors.rs:108
+msgid "the target is the destination folder itself"
+msgstr "la cible est le dossier de destination lui-même"
+
+#: crates/gui/src/errors.rs:107
+msgid "the target leads out of the destination folder"
+msgstr "la cible sort du dossier de destination"
+
+#: crates/gui/src/engine_backend.rs:625
+msgid "this file isn't an archive baler can read"
+msgstr "ce fichier n’est pas une archive lisible par baler"
+
+#: crates/gui/src/actions.rs:416
+msgid "warning: {}"
+msgstr "avertissement : {}"
+
+#: crates/gui/ui/start.slint:35
+msgid "zip, 7z, rar, tar and its gz, bz2, xz, zst and lz4 forms, and archives inside archives."
+msgstr "zip, 7z, rar, tar et ses formes gz, bz2, xz, zst et lz4, ainsi que les archives dans les archives."
+
+#: crates/gui/src/jobs.rs:119
+msgid "{0} of {1}"
+msgstr "{0} sur {1}"
+
+#: crates/gui/src/format.rs:156
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+#: crates/gui/src/format.rs:158
+msgid "{0} {1} {2}"
+msgstr "{0} {1} {2}"
+
+#: crates/gui/src/jobs.rs:144
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+#: crates/gui/ui/browse.slint:1198
+msgid "{n} Mac metadata file hidden"
+msgid_plural "{n} Mac metadata files hidden"
+msgstr[0] "{n} fichier de métadonnées Mac masqué"
+msgstr[1] "{n} fichiers de métadonnées Mac masqués"
+
+#: crates/gui/ui/browse.slint:1486
+msgid "{n} unsafe path will be skipped"
+msgid_plural "{n} unsafe paths will be skipped"
+msgstr[0] "{n} chemin dangereux sera ignoré"
+msgstr[1] "{n} chemins dangereux seront ignorés"
+
+#: crates/gui/src/engine_backend.rs:1171
+msgid "{} already exists"
+msgstr "{} existe déjà"
+
+#: crates/gui/src/create.rs:137
+msgid "{} and {}"
+msgstr "{} et {}"
+
+#: crates/gui/src/browsing.rs:928 crates/gui/src/format.rs:255
+msgid "{} archive"
+msgstr "Archive {}"
+
+#: crates/gui/src/format.rs:279
+msgid "{} archive · opens like a folder"
+msgstr "Archive {} · s’ouvre comme un dossier"
+
+#: crates/gui/src/engine_backend.rs:471 crates/gui/src/errors.rs:84
+msgid "{} archives are read-only in baler"
+msgstr "Les archives {} sont en lecture seule dans baler"
+
+#: crates/gui/ui/browse.slint:1415 crates/gui/ui/browse.slint:1427
+msgid "{} changed"
+msgstr "{} modifié"
+
+#: crates/gui/src/browsing.rs:908
+msgid "{} damaged"
+msgstr "{} endommagé(s)"
+
+#: crates/gui/src/format.rs:240
+msgid "{} document"
+msgstr "Document {}"
+
+#: crates/gui/ui/meter.slint:112
+msgid "{} elapsed"
+msgstr "{} écoulé"
+
+#: crates/gui/src/format.rs:244
+msgid "{} file"
+msgstr "Fichier {}"
+
+#: crates/gui/src/create.rs:144
+msgid "{} file · {}"
+msgid_plural "{} files · {}"
+msgstr[0] "{} fichier · {}"
+msgstr[1] "{} fichiers · {}"
+
+#: crates/gui/src/format.rs:242
+msgid "{} image"
+msgstr "Image {}"
+
+#: crates/gui/src/panes.rs:531
+msgid "{} image · {} × {} pixels"
+msgstr "Image {} · {} × {} pixels"
+
+#: crates/gui/src/browsing.rs:796
+msgid "{} in total"
+msgstr "{} au total"
+
+#: crates/gui/src/errors.rs:52
+msgid "{} is encrypted; a password is needed"
+msgstr "{} est chiffré ; un mot de passe est nécessaire"
+
+#: crates/gui/src/errors.rs:42
+msgid "{} is not supported yet"
+msgstr "{} n’est pas encore pris en charge"
+
+#: crates/gui/src/app.rs:516
+msgid "{} is set and overrides this choice."
+msgstr "{} est défini et l’emporte sur ce choix."
+
+#: crates/gui/src/format.rs:105
+msgid "{} item"
+msgid_plural "{} items"
+msgstr[0] "{} élément"
+msgstr[1] "{} éléments"
+
+#: crates/gui/src/browsing.rs:789
+msgid "{} item selected"
+msgid_plural "{} items selected"
+msgstr[0] "{} élément sélectionné"
+msgstr[1] "{} éléments sélectionnés"
+
+#: crates/gui/src/format.rs:66
+msgid "{} left"
+msgstr "{} restant"
+
+#: crates/gui/src/browsing.rs:701
+msgid "{} match in the whole archive"
+msgid_plural "{} matches in the whole archive"
+msgstr[0] "{} résultat dans toute l’archive"
+msgstr[1] "{} résultats dans toute l’archive"
+
+#: crates/gui/src/browsing.rs:716
+msgid "{} of {}"
+msgstr "{} sur {}"
+
+#: crates/gui/src/browsing.rs:1231
+msgid "{} of {} are damaged"
+msgstr "{} sur {} sont endommagés"
+
+#: crates/gui/src/browsing.rs:693
+msgid "{} of {} selected · {}"
+msgstr "{} sur {} sélectionnés · {}"
+
+#: crates/gui/src/format.rs:64
+msgid "{} s left"
+msgstr "{} s restantes"
+
+#: crates/gui/src/jobs.rs:130
+msgid "{} written"
+msgstr "{} écrits"
+
+#: crates/gui/src/panes.rs:544
+msgid "{} · showing the start"
+msgstr "{} · début affiché"
+
+#: crates/gui/src/window.rs:596
+msgid "{} — baler"
+msgstr "{} — baler"
+
+#: crates/gui/src/format.rs:285 crates/gui/src/jobs.rs:133
+msgid "{}% smaller"
+msgstr "{} % plus petit"
+
+#: crates/gui/src/create.rs:139
+msgid "{}, {} and {} more"
+msgstr "{}, {} et {} de plus"
+
+#: crates/gui/src/errors.rs:44
+msgid "“{}” already exists"
+msgstr "« {} » existe déjà"
+
+#: crates/gui/ui/start.slint:57
+msgid "⌘O to open · ⌘N for a new archive"
+msgstr "⌘O pour ouvrir · ⌘N pour une nouvelle archive"

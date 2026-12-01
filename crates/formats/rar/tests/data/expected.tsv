@@ -1,0 +1,72 @@
+rar13/README.RAR		README	2016	ee104172
+rar13/SOLID.RAR		BIG80K.TXT	81920	6ee6a4a9
+rar13/SOLID.RAR		HELLO.TXT	33	0dd40511
+rar13/SOLID.RAR		TINY.TXT	10	fa4c48de
+rar13/WITHDIR.RAR		SUBDIR/INNER.TXT	16	7a7f37e4
+rar13/CMULTIV.RAR		CMULTI.TXT	98304	53740f36
+rar13/PASSWORD.RAR	password	README	2016	ee104172
+rar15/readme_154_normal.rar		README.md	4198	509e5e3c
+rar15/readme_154_password.rar	password	README.md	4198	509e5e3c
+rar20/comment_nopsw.rar		FILE1.TXT	7	7a197dba
+rar20/comment_nopsw.rar		FILE2.TXT	7	785fc3e3
+rar20/SOLID.RAR		SOLID1.TXT	15840	97668cf2
+rar20/SOLID.RAR		SOLID2.TXT	13800	28833332
+rar20/BIGLZ.RAR		BIGLZ.BIN	167936	46ce9077
+rar20/AUDIO.RAR		PCM_LR.WAV	32768	713ef34b
+rar29/solid_rar300.rar		bigtext_64k.bin	65536	ddc95682
+rar29/solid_rar300.rar		hello.txt	30	a538535e
+rar29/solid_rar300.rar		tiny.txt	9	d27b5891
+rar29/compressed_text_rar300.rar		text.txt	2400	6a0d746d
+rar29/rarvm_x86_e8_rar300.rar		x86_e8_stream.bin	196608	e0f3971f
+rar29/ppmd_lz_match_rar300.rar		repeated_phrase_64k.txt	44544	884fab33
+rar29/multivol_newnaming_rar300.part01.rar		bigtext_64k.bin	65536	ddc95682
+rar29/multivol_oldnaming_rar300.rar		bigtext_64k.bin	65536	ddc95682
+rar29/per_file_rar300_password.rar	password	hello.txt	30	a538535e
+rar29/header_rar420_password.rar	password	hello.txt	30	a538535e
+rar29/ext_time_rar420.rar		hello.txt	30	a538535e
+rar5/plain.rar		tree/README.md	800	8345b0aa
+rar5/plain.rar		tree/big.log	18450000	49e5d1f0
+rar5/plain.rar		tree/link-to-main	link	sub/main.rs
+rar5/plain.rar		tree/noise.bin	60000	7842a976
+rar5/plain.rar		tree/sub/main.rs	13	384de9cb
+rar5/plain.rar		tree/sub/deep/empty	0	00000000
+rar5/solid.rar		tree/README.md	800	8345b0aa
+rar5/solid.rar		tree/big.log	18450000	49e5d1f0
+rar5/solid.rar		tree/link-to-main	link	sub/main.rs
+rar5/solid.rar		tree/noise.bin	60000	7842a976
+rar5/solid.rar		tree/sub/main.rs	13	384de9cb
+rar5/solid.rar		tree/sub/deep/empty	0	00000000
+rar5/stored.rar		tree/README.md	800	8345b0aa
+rar5/stored.rar		tree/sub/main.rs	13	384de9cb
+rar5/stored.rar		tree/sub/deep/empty	0	00000000
+rar5/encrypted.rar	secret	tree/README.md	800	8345b0aa
+rar5/encrypted.rar	secret	tree/sub/main.rs	13	384de9cb
+rar5/encrypted.rar	secret	tree/sub/deep/empty	0	00000000
+rar5/header_encrypted.rar	secret	tree/README.md	800	8345b0aa
+rar5/header_encrypted.rar	secret	tree/sub/main.rs	13	384de9cb
+rar5/header_encrypted.rar	secret	tree/sub/deep/empty	0	00000000
+rar5/multi.part1.rar		tree/README.md	800	8345b0aa
+rar5/multi.part1.rar		tree/noise.bin	60000	7842a976
+rar5/multi.part1.rar		tree/sub/main.rs	13	384de9cb
+rar5/multi.part1.rar		tree/sub/deep/empty	0	00000000
+rar5/solid_exe.rar		x/README.md	800	8345b0aa
+rar5/solid_exe.rar		x/b.txt	7	060fc07e
+rar5/solid_exe.rar		x/lib.dll	40000	f1a1f7c8
+rar5/solid_exe.rar		x/tool.exe	120000	d689176c
+rar5/exe.rar		x/README.md	800	8345b0aa
+rar5/exe.rar		x/b.txt	7	060fc07e
+rar5/exe.rar		x/lib.dll	40000	f1a1f7c8
+rar5/exe.rar		x/tool.exe	120000	d689176c
+rar5/blake2.rar		tree/README.md	800	8345b0aa
+rar5/blake2.rar		tree/sub/main.rs	13	384de9cb
+rar5/blake2.rar		tree/sub/deep/empty	0	00000000
+rar29/gen_filter_audio.rar		audio.raw	32000	d653640d
+rar29/gen_filter_delta.rar		records.bin	120000	ec06aa33
+rar29/gen_filter_e8e9.rar		code.x86	15926	bc50de8b
+rar29/gen_filter_itanium.rar		code.ia64	24000	de01053e
+rar29/gen_filter_rgb.rar		image.rgb	90000	9d83dbee
+rar29/gen_ppmd.rar		text.txt	20000	fa3a3fac
+rar29/gen_solid_mixed.rar		audio.raw	32000	d653640d
+rar29/gen_solid_mixed.rar		code.x86	15926	bc50de8b
+rar29/gen_solid_mixed.rar		image.rgb	90000	9d83dbee
+rar29/gen_solid_mixed.rar		text.txt	20000	fa3a3fac

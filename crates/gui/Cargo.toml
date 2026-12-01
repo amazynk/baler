@@ -1,0 +1,79 @@
+[package]
+name = "baler-gui"
+description = "Desktop GUI for baler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+# The demo video (scripts/demo-video.sh): a scripted, offscreen tour of the real UI.
+# Behind a feature so the shipped binary carries none of it.
+[[example]]
+name = "demo-video"
+required-features = ["demo"]
+
+[features]
+demo = []
+
+[dependencies]
+# Pure Rust (wl-clipboard-rs/x11rb, clipboard-win, objc2); already used by Slint on Linux.
+arboard = { version = "3.7.0", default-features = false, features = ["wayland-data-control"] }
+baler-gui-ui = { path = "bindings" }
+baler-core.workspace = true
+baler-engine.workspace = true
+slint.workspace = true
+dirs = "6.0.0"
+jiff = "0.2"
+png = "0.18"
+rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal", "wayland"] }
+serde = { version = "1.0", features = ["derive"] }
+tempfile.workspace = true
+toml = "0.9"
+# The language the system asks for (already in the tree through Slint).
+sys-locale = "0.3.2"
+# Previews: pure-Rust decoders only (zune-jpeg, image-webp, png, gif, tiff with
+# deflate/lzw/fax); no rayon, no AVIF (dav1d is C).
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp", "ico", "tiff"] }
+# Checksums: RustCrypto (no `asm` features) and BLAKE3 with `pure` (its build script then
+# compiles no C or assembly; scripts/check-no-c.py checks the feature).
+blake3 = { version = "1.8.2", default-features = false, features = ["std", "pure"] }
+crc32fast.workspace = true
+# Text previews in legacy encodings (already used by baler-core for names).
+chardetng.workspace = true
+encoding_rs.workspace = true
+md-5 = { version = "0.11.0", default-features = false }
+sha1.workspace = true
+sha2 = { version = "0.11.0", default-features = false }
+# Remembered passwords: `v1` picks the system store per platform, all without compiling C:
+# Secret Service over zbus with RustCrypto (Linux/BSD), Credential Manager (Windows),
+# Keychain Services through the system framework (macOS).
+keyring = { version = "4.2.0", default-features = false, features = ["v1"] }
+
+# Reduced motion on Windows: the user's animation settings, read from the registry with a
+# safe API (pure Rust over windows-sys, no build script).
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56.0"
+
+# Native macOS application menu (About Baler, Settings… ⌘,, SF Symbol icons, Help search
+# and Window list): safe pure-Rust AppKit bindings already in the tree via winit and muda.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSApplication", "NSImage", "NSMenu", "NSMenuItem", "NSResponder"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["NSObject", "NSString"] }
+
+# Slint's text layout (fontique) uses fontconfig on Linux and FreeBSD. Slint turns on
+# `fontconfig-dlopen` only for its build-time copy; enabling it here makes the shipped GUI
+# dlopen libfontconfig too. Without it, `RUST_FONTCONFIG_DLOPEN=1` (CI, releases) switches
+# yeslogic-fontconfig-sys to dlopen while fontique still expects linked symbols, and the
+# build fails. The version must be the one Slint uses (see `slint` in the workspace
+# Cargo.toml): a different one is built as a second copy, with only this feature.
+[target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
+fontique = { version = "0.11.1", default-features = false, features = ["fontconfig-dlopen"] }
+
+[dev-dependencies]
+zip.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,29 @@
+[package]
+name = "baler-gui-ui"
+description = "Slint-generated UI bindings for baler-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+slint.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true
+
+# The workspace lints, except `unsafe_code`: Slint's generated code carries
+# `#[allow(unsafe_code)]`, which `forbid` rejects. `deny` still rejects any
+# unsafe code written by hand; only the generated module opts out.
+[lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }

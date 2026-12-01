@@ -1,0 +1,84 @@
+Test fixtures for baler-format-mpq
+==================================
+
+Generated (project-authored, same licence as baler)
+---------------------------------------------------
+v1.mpq, v2-userdata.mpq, v4-packed-tables.mpq, v4-het-bet.mpq, offset-1024.mpq and
+expected.tsv are written by gen/mpqgen.py (written from scratch for these tests; it uses
+only Python's standard library):
+
+    cd crates/formats/mpq/tests/fixtures/gen
+    python3 -I -B mpqgen.py ..
+
+The output is deterministic. expected.tsv lists archive, member name as the reader shows it,
+size and CRC32 of the expected contents. Contents:
+
+- v1.mpq: format 1, 512-byte sectors, encrypted (listfile), (attributes) with CRC32, FILETIME
+  and MD5 for every block; stored, empty, zlib, bzip2, LZMA (StormLib layout: filter byte,
+  5 property bytes, 64-bit size, raw LZMA from Python's lzma FORMAT_ALONE), sparse,
+  zlib+sparse, Huffman (type 2 on text, type 0 on sparse data, and one sector for each
+  of the types 0-8), a file mixing five masks across its sectors, ADPCM mono (+Huffman
+  type 7, PKWARE first sector; +Huffman type 8), ADPCM stereo (alone, and +Huffman type 6)
+  WAVE-like files, IMPLODE-flag (uncoded
+  literals, 4 KiB dictionary) and mask-0x08 PKWARE (coded literals, 1 KiB dictionary) files,
+  sector CRCs (adler32), ENCRYPTED and ENCRYPTED+FIX_KEY files (compressed and stored),
+  single-unit files (plain and encrypted+FIX_KEY), two files missing from the listfile (one
+  encrypted, so its key must be recovered from the sector offset table) and a delete marker.
+  ADPCM is lossy; the expected WAVE contents are what the generator's encoder output
+  decodes to.
+- v2-userdata.mpq: format 2 (44-byte header, high-block table) behind an MPQ\x1b user-data
+  header, archive at offset 512.
+- v4-packed-tables.mpq: format 4 (208-byte header) with zlib-compressed, encrypted hash and
+  block tables.
+- v4-het-bet.mpq: format 4 with only HET/BET tables (no classic tables).
+- offset-1024.mpq: a 1024-byte "MZ" stub followed by a format 1 archive.
+
+The Huffman encoder is a port of StormLib's src/huffman/huff.cpp compressor (MIT, Ladislav
+Zezula) with its nine weight tables; its output was checked byte for byte against StormLib's
+own THuffmannTree::Compress (built from huff.cpp for that check only), which also decoded
+it. The ADPCM encoder is ours; the WAVE contents are what its output decodes to under
+StormLib's DecompressADPCM rules. The PKWARE decoder is also checked against the example stream in blast.c's
+comments (unit test).
+
+patch-base.mpq, patch-1.mpq to patch-4.mpq and patch-expected.tsv are written by
+gen/patchgen.py (uses gen/mpqgen.py, Python's standard library and the system bsdiff and
+bspatch):
+
+    cd crates/formats/mpq/tests/fixtures/gen
+    python3 -I -B patchgen.py ..
+
+patch-1.mpq patches patch-base.mpq: data\a.txt (BSD0, run-length coded, zlib sectors),
+data\b.txt (COPY, single unit), data\c.txt (BSD0, stored), base\d.txt (BSD0 under a
+`base\` prefix for d.txt), plus a new plain file; patch-2.mpq patches data\c.txt again over
+the first patch. The BSD0 data is the system bsdiff's output converted to Blizzard's layout
+(bspatch checks it first). StormLib (master, built outside the repository for the check
+only) opened patch-base.mpq with SFileOpenPatchArchive for patch-1.mpq and patch-2.mpq and
+read the same sizes and CRC32s for a.txt and c.txt (both levels); it fails b.txt (its COPY
+handler copies the old data, so the MD5 after patching fails) and, with no patch prefix
+configured, leaves d.txt unpatched. patch-3.mpq holds delete markers (an empty block with
+MPQ_FILE_DELETE_MARKER) for data\keep.txt and data\b.txt plus a new plain file, and
+patch-4.mpq a BSD0 patch of the original's data\keep.txt and one of data\new.txt. StormLib
+over patch-base.mpq and patch-1.mpq to patch-3.mpq answers ERROR_FILE_DELETED (10010) for
+keep.txt and b.txt and reads the other files as before; with patch-4.mpq added it fails to
+read keep.txt (the patch has nothing to apply to) and reads new.txt with the size and CRC32
+listed; with patch-4.mpq but without patch-3.mpq it reads keep.txt as 900 bytes, CRC32
+b7cae781, which baler's tests check. patch-expected.tsv lists the contents baler extracts
+(`deleted`: no contents over the archive's full chain). The existing three archives
+regenerate byte for byte.
+
+Downloaded
+----------
+mpyq-test.SC2Replay: StarCraft II replay from mpyq's test suite,
+  https://raw.githubusercontent.com/eagleflo/mpyq/master/test/test.SC2Replay
+  sha256 61c23144e77c3563c37801c8eed9d2dca672b3402b7488431d964d12b07c07da (206068 bytes)
+  Licence: mpyq is BSD-2-Clause ("Copyright (c) 2010-2014 Aku Kotkavuo. All rights
+  reserved." with the usual two conditions and disclaimer), per
+  https://raw.githubusercontent.com/eagleflo/mpyq/master/LICENSE
+
+mpyq-test.expected.tsv: name, size, CRC32 and MD5 of each member, produced by
+
+    python3 -I -B gen/check_replay.py mpyq-test.SC2Replay | awk -F'\t' \
+      '{split($4,a," "); print $1"\t"$2"\t"$3"\t"a[1]}' > mpyq-test.expected.tsv
+
+check_replay.py is a separate minimal Python reader (Python's bz2/zlib); every member's
+CRC32 and MD5 matched the values the archive itself records in (attributes).

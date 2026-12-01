@@ -1,0 +1,5 @@
+Freeze fixtures, from the Ancient test corpus (https://github.com/temisu/ancient,
+testing/test_files, unmodified), BSD-2-Clause, Copyright (c) 2017-2026 Teemu Suutari.
+Both decode to ../../../compress/tests/data/test_C1.raw.
+  test_C1.F      Freeze 2.x (1F 9F)
+  test_C1_old.F  Freeze 1.x (1F 9E)

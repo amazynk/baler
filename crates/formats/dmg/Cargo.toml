@@ -1,0 +1,34 @@
+[package]
+name = "baler-format-dmg"
+description = "Apple disk images (UDIF .dmg) for baler: the disk inside, as a volume"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+aes.workspace = true
+# Encrypted images: AES-CBC chunks, 3DES-EDE-CBC or AES-CBC key unwrapping (RustCrypto,
+# pure Rust).
+cbc = "0.2.1"
+des = "0.9.0"
+hmac.workspace = true
+pbkdf2.workspace = true
+sha1.workspace = true
+zeroize.workspace = true
+baler-codec-bzip2.workspace = true
+baler-codec-lzfse.workspace = true
+baler-codec-xz.workspace = true
+baler-codec-zlib.workspace = true
+baler-core.workspace = true
+baler-format-legacy = { path = "../legacy" }
+baler-format-volume = { path = "../volume" }
+compcol = { workspace = true, features = ["adc"] }
+
+[dev-dependencies]
+flate2.workspace = true
+sha1.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

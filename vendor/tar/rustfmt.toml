@@ -1,0 +1,1 @@
+# Upstream tar uses rustfmt defaults; keep them so the vendored diff stays minimal.

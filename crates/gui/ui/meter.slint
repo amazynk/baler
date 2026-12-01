@@ -1,0 +1,250 @@
+// Progress of a running job (a `Job` filled by `jobs.rs`): a bar with the percentage, the
+// speed with a sparkline of the last seconds, time left, elapsed time, the amount done and
+// the current file. `JobMeter` is the full meter (create screen, action window);
+// `compact: true` is one line for the status bar.
+
+import { Theme } from "theme.slint";
+import { Icon, Icons } from "icons.slint";
+import { Bar } from "widgets.slint";
+import { Job } from "state.slint";
+
+// Recent speeds: the area under the line in a soft accent wash, the line on top. The
+// paths are drawn in a 100×32 box (`meter::sparkline`) and stretched to fit.
+export component Sparkline inherits Rectangle {
+    in property <string> line;
+    in property <string> area;
+    in property <color> tint: Theme.accent-color;
+    in property <length> stroke: 1.5px;
+    in property <bool> baseline: true;
+    if root.baseline: Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.border;
+    }
+    if root.area != "": Path {
+        width: 100%;
+        height: 100%;
+        commands: root.area;
+        viewbox-width: 100;
+        viewbox-height: 32;
+        fit: fill;
+        fill: @linear-gradient(180deg, root.tint.with-alpha(Theme.dark ? 0.32 : 0.22) 0%, root.tint.with-alpha(0) 100%);
+    }
+    if root.line != "": Path {
+        width: 100%;
+        height: 100%;
+        commands: root.line;
+        viewbox-width: 100;
+        viewbox-height: 32;
+        fit: fill;
+        fill: transparent;
+        stroke: root.tint;
+        stroke-width: root.stroke;
+    }
+}
+
+component FullMeter inherits VerticalLayout {
+    in property <Job> job;
+    in property <color> fill;
+    spacing: 8px;
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.job.label;
+            font-size: 13px;
+            font-weight: 500;
+            color: Theme.text;
+            vertical-alignment: bottom;
+            overflow: elide;
+        }
+        Text {
+            text: root.job.indeterminate ? root.job.amount : root.job.percent;
+            font-size: 20px;
+            font-weight: 600;
+            color: Theme.text;
+            vertical-alignment: bottom;
+            horizontal-alignment: right;
+        }
+    }
+    Bar {
+        height: 6px;
+        value: root.job.progress;
+        indeterminate: root.job.indeterminate;
+        fill: root.fill;
+    }
+    HorizontalLayout {
+        spacing: 14px;
+        Sparkline {
+            width: 132px;
+            height: 36px;
+            line: root.job.spark-line;
+            area: root.job.spark-area;
+            tint: root.fill;
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.job.rate;
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.text;
+            }
+            Text {
+                text: root.job.peak != "" ? @tr("Peak {}", root.job.peak) : "";
+                font-size: 11.5px;
+                color: Theme.muted;
+            }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.job.eta;
+                font-size: 13px;
+                font-weight: 600;
+                color: root.job.stalled ? Theme.bad : Theme.text2;
+                horizontal-alignment: right;
+            }
+            Text {
+                text: @tr("{} elapsed", root.job.elapsed) + (root.job.indeterminate || root.job.amount == "" ? "" : "  ·  " + root.job.amount);
+                font-size: 11.5px;
+                color: Theme.muted;
+                horizontal-alignment: right;
+            }
+        }
+    }
+    // The current file: its name in full where it fits (up to two thirds of the width),
+    // the folder elided after it; while compressing, the output so far on the right.
+    Rectangle {
+        property <length> room: parent.width - (root.job.output != "" ? output.width + 16px : 0px);
+        height: 16px;
+        if root.job.item-name != "": Icon {
+            x: 0;
+            y: (parent.height - self.height) / 2;
+            commands: Icons.file;
+            size: 13px;
+            stroke: Theme.muted;
+        }
+        name := Text {
+            x: 19px;
+            width: min(self.preferred-width, max(0px, parent.room - self.x) * 0.66);
+            height: parent.height;
+            text: root.job.item-name;
+            font-size: 12px;
+            color: Theme.text2;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            x: name.x + name.width + 8px;
+            width: max(0px, parent.room - self.x);
+            height: parent.height;
+            text: root.job.item-dir;
+            font-size: 12px;
+            color: Theme.hint;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        output := Text {
+            x: parent.width - self.width;
+            width: self.preferred-width;
+            height: parent.height;
+            text: root.job.output;
+            font-size: 12px;
+            font-weight: 600;
+            color: Theme.accent-text;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component CompactMeter inherits HorizontalLayout {
+    in property <Job> job;
+    in property <color> fill;
+    in property <bool> tight;
+    spacing: 10px;
+    if !root.tight: Text {
+        horizontal-stretch: 1;
+        min-width: 40px;
+        text: root.job.label;
+        font-size: 12px;
+        color: Theme.muted;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    // Fixed-height parts sit in free-height boxes, so the row fills the status bar's
+    // height and its texts line up with the others there.
+    Rectangle {
+        width: root.tight ? 80px : 110px;
+        Bar {
+            y: (parent.height - self.height) / 2;
+            width: parent.width;
+            height: 4px;
+            value: root.job.progress;
+            indeterminate: root.job.indeterminate;
+            fill: root.fill;
+        }
+    }
+    if !root.job.indeterminate: Text {
+        width: 34px;
+        text: root.job.percent;
+        font-size: 12px;
+        color: Theme.text;
+        vertical-alignment: center;
+        horizontal-alignment: right;
+    }
+    Rectangle {
+        width: 40px;
+        Sparkline {
+            y: (parent.height - self.height) / 2;
+            width: parent.width;
+            height: 18px;
+            line: root.job.spark-line;
+            area: root.job.spark-area;
+            tint: root.fill;
+            stroke: 1.2px;
+            baseline: false;
+        }
+    }
+    Text {
+        min-width: 64px;
+        text: root.job.rate;
+        font-size: 12px;
+        color: Theme.muted;
+        vertical-alignment: center;
+        horizontal-alignment: right;
+    }
+    Text {
+        text: root.job.eta;
+        font-size: 12px;
+        color: root.job.stalled ? Theme.bad : Theme.muted;
+        vertical-alignment: center;
+    }
+}
+
+export component JobMeter inherits Rectangle {
+    in property <Job> job;
+    in property <bool> compact;
+    // Compact only, for narrow windows: no label (it stays the accessible label) and a
+    // shorter bar.
+    in property <bool> tight;
+    // The bar and sparkline colour (the action window turns it green or red at the end).
+    in property <color> fill: Theme.accent-color;
+    accessible-role: progress-indicator;
+    accessible-label: root.job.label;
+    accessible-value: root.job.status;
+    VerticalLayout {
+        if root.compact: CompactMeter {
+            job: root.job;
+            fill: root.fill;
+            tight: root.tight;
+        }
+        if !root.compact: FullMeter {
+            job: root.job;
+            fill: root.fill;
+        }
+    }
+}

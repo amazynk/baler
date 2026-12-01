@@ -1,0 +1,3 @@
+Made for baler: `gnu.a` with GNU ar (`ar rc`), `bsd.a` with bsdtar 3.8 (`--format arbsd`),
+`big.a` with llvm-ar (`--format=bigarchive`), and `balertest.deb` with
+`dpkg-deb --root-owner-group -Zxz -b`.

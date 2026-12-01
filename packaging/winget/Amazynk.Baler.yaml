@@ -1,0 +1,9 @@
+# winget version manifest (template). Fill @VERSION@, then submit with
+# `wingetcreate submit` or a PR to microsoft/winget-pkgs under
+# manifests/a/Amazynk/Baler/<version>/. See docs/packaging.md.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.9.0.schema.json
+PackageIdentifier: Amazynk.Baler
+PackageVersion: "@VERSION@"
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: 1.9.0

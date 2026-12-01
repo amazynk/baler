@@ -1,0 +1,13 @@
+[package]
+name = "baler-codec-freeze"
+description = "Freeze/Melt (.F) decoder for baler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+
+[lints]
+workspace = true

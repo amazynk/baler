@@ -1,0 +1,13 @@
+Made for baler by crates/formats/disk/tests/make-fixtures.sh from a small generated tree;
+stored gzip-compressed.
+
+- fat12.img, fat16.img, fat32.img: mkfs.fat (dosfstools), filled with mtools `mcopy` (VFAT
+  long names, a non-ASCII name, an empty directory). Checked with `fsck.vfat -n`.
+- exfat.img: mkfs.exfat (exfatprogs), filled by crates/formats/disk/tests/exfat_fill.py
+  (no mount needed; files over one cluster are FAT-chained and fragmented). Checked with
+  `fsck.exfat -n` (7-Zip has no exFAT reader to compare with).
+
+cp866.img: a 360 KiB FAT12 volume (mkfs.fat + mtools with `default_codepage=866`)
+holding Cyrillic names that fit 8.3, so they are stored as short names only, in code
+page 866: ПРИВЕТ.TXT, ДОК.TXT and ПАПКА/ФАЙЛ.TXT. 7-Zip shows them in the system's OEM
+code page; baler guesses CP866 from the names, or takes the code page given.

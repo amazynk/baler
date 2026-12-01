@@ -1,0 +1,24 @@
+[package]
+name = "baler-sfx-stub"
+description = "The console extractor that baler puts in front of a 7z or zip archive to make a self-extractor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "baler-sfx"
+path = "src/main.rs"
+
+[dependencies]
+baler-core.workspace = true
+baler-format-sevenz.workspace = true
+baler-format-zip.workspace = true
+baler-io.workspace = true
+
+[dev-dependencies]
+baler-engine.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

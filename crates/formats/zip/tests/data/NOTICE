@@ -1,0 +1,55 @@
+Zip fixtures for the method tests (tests/methods.rs).
+
+Generated for baler by genzip.py (in this directory) from synthetic text and noise:
+  shrink.zip, implode.zip, zstd.zip, zipcrypto-legacy.zip (password "baler").
+  Shrink and Implode streams come from genzip.py's own encoders (Shrink with partial
+  clears, KwKwK codes and every code width; Implode in all four 4K/8K x 2/3-tree modes);
+  Zstandard frames from the zstd 1.5 CLI (methods 93 and 20). Info-ZIP UnZip 6.00 and
+  7-Zip 26.00 both extract shrink.zip, implode.zip and zipcrypto-legacy.zip, and 7-Zip the
+  method-93 entries of zstd.zip; method 20 was checked with `zstd -d`.
+reduce.zip wraps the four Reduce streams (factors 1-4) that Hans Wennborg's hwzip 2.1
+  (public domain) produced for the first 2048 bytes of Project Gutenberg's Hamlet, as
+  carried in compcol 0.6.11's tests (vendor/compcol/tests/zip_reduce_fixtures.in, MIT),
+  minus compcol's 5-byte framing. No installed tool extracts Reduce, so unreduce.py
+  (an independent APPNOTE 5.2 expander) was the oracle.
+zstd-encrypted.zip (password "baler") also comes from genzip.py: Zstandard entries under
+  ZipCrypto (CRC check byte; DOS-time check byte with a data descriptor; method 20; an
+  invalid DOS date, also with Deflate) and WinZip AES-128/192/256 as AE-1 and AE-2 (empty,
+  stored-empty, two-frame and Deflate entries too), AES done with Python's `cryptography`
+  and hashlib. collide.txt has a salt whose 2-byte password verifier also accepts
+  "imposter-48221". 7-Zip 26.00 tests and extracts every entry but the method-20 ones, which
+  it extracts once the method is patched to 93; Python 3.14's zipfile agrees on the ZipCrypto
+  entries.
+bsdtar-zstd-aes128.zip, bsdtar-zstd-aes256.zip, bsdtar-zstd-zipcrypt.zip (password "baler")
+  were made by bsdtar 3.8.5 (`--options zip:compression=zstd,zip:encryption=...`) from
+  synthetic text; 7-Zip extracts them (bsdtar itself cannot read encrypted Zstandard).
+zipcrypto-infozip-stream.zip (password "baler") was made by Info-ZIP Zip 3.0 (`zip -P`; the
+  entry `-` from stdin, so with a data descriptor and only a DOS time), and aes256-7zip.zip by 7-Zip 26.00
+  (`-mem=AES256`, AE-2 Deflate, NTFS times), both in Central European time from files dated
+  2024-07-01 12:34:56 UTC. Info-ZIP UnZip and Python extract the first, 7-Zip the second.
+methods-7zip.zip was made with 7-Zip 26.00 (Deflate64, BZip2, LZMA with EOS marker, PPMd,
+  XZ) from synthetic text.
+
+Unmodified copies of libarchive test files (https://github.com/libarchive/libarchive,
+commit 8bb3bbdc7b117a1e22086a2260f2087aafa90687, libarchive/test/*.uu, uudecoded),
+BSD-2-Clause, Copyright (c) Tim Kientzle and the libarchive contributors:
+  zip_lzma.zipx       (test_read_format_zip_lzma.zipx: LZMA without EOS marker)
+  zip_zstd.zipx       (test_read_format_zip_zstd.zipx)
+  zip_bzip2.zipx      (test_read_format_zip_bzip2.zipx)
+  zip_traditional_encryption_data.zip (ZipCrypto with data descriptors, password 12345678)
+
+expected.tsv lists archive, password, entry, size and CRC-32 of the bytes the independent
+tools above extract.
+
+Legacy name charsets (tests/names_span.rs): names-cp437.zip, names-sjis.zip, names-gbk.zip,
+  names-cp866.zip and names-unicode-extra.zip were written by make_names.py (in this
+  directory; `python3 -I make_names.py .`, Python 3 zipfile with raw name bytes and no UTF-8
+  flag, host MS-DOS). names-cp437.zip also has a CP437 archive comment and entry comment;
+  names-unicode-extra.zip has an Info-ZIP Unicode Path field (0x7075) with a matching CRC and
+  one with a wrong CRC. Expected names were checked with 7-Zip 26.02 (`7z l -mcp=437/932/936/866`)
+  and Info-ZIP UnZip 6.00 (`unzip -O cp932 -l`).
+span-zip64-zipcrypto.z01 + span-zip64-zipcrypto.zip: a split set made by Info-ZIP Zip 3.0,
+  `TZ=UTC zip -s 64k -fz -P baler -r span-zip64-zipcrypto.zip noise.bin hello.txt dir`, where
+  noise.bin is 66000 bytes of Python `random.Random(7).getrandbits(8)`, hello.txt is
+  "hello split world\n" x 20 and dir/inner.txt is "inner file\n". 7-Zip 26.02 tests it, and
+  `zip -s 0` joins it into a zip UnZip 6.00 tests clean.

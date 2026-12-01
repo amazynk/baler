@@ -1,0 +1,20 @@
+[package]
+name = "baler-format-cab"
+description = "Microsoft Cabinet (CAB) reading for baler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-codec-deflate.workspace = true
+baler-core.workspace = true
+baler-format-legacy = { path = "../legacy" }
+compcol = { workspace = true, features = ["lzx", "quantum"] }
+
+[dev-dependencies]
+crc32fast.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

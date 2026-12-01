@@ -1,0 +1,25 @@
+# Dolphin (KDE Frameworks 6) service menu: compress any selection into one archive.
+# Install next to com.amazynk.Baler.extract.desktop; both share the "baler" submenu.
+[Desktop Entry]
+Type=Service
+X-KDE-ServiceTypes=KonqPopupMenu/Plugin
+MimeType=all/all;
+Actions=compressZip;compress7z;compressTarZst;
+X-KDE-Submenu=Baler
+X-KDE-Priority=TopLevel
+Icon=com.amazynk.Baler
+
+[Desktop Action compressZip]
+Name=Compress to .zip
+Icon=archive-insert
+Exec=baler --gui --compress zip %F
+
+[Desktop Action compress7z]
+Name=Compress to .7z
+Icon=archive-insert
+Exec=baler --gui --compress 7z %F
+
+[Desktop Action compressTarZst]
+Name=Compress to .tar.zst
+Icon=archive-insert
+Exec=baler --gui --compress tar.zst %F

@@ -1,0 +1,4 @@
+LZMA-alone fixtures, made for baler from sample.txt (the first 50000 bytes of
+../../../compress/tests/data/test_C1.raw):
+  sample.lzma       `lzma -c -6 sample.txt` (XZ Utils 5.8.3)
+  sample-pipe.lzma  `xz --format=lzma -c -1 < sample.txt`

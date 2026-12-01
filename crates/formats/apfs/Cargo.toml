@@ -1,0 +1,20 @@
+[package]
+name = "baler-format-apfs"
+description = "APFS reading for baler: containers, volumes, the file-system tree, decmpfs compression"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+baler-format-hfs = { path = "../hfs" }
+baler-format-legacy = { path = "../legacy" }
+baler-format-volume = { path = "../volume" }
+unicode-normalization.workspace = true
+
+[dev-dependencies]
+flate2.workspace = true
+
+[lints]
+workspace = true

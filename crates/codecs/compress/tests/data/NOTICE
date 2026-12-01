@@ -1,0 +1,13 @@
+Unix compress fixtures.
+
+From the Ancient test corpus (https://github.com/temisu/ancient, testing/test_files,
+unmodified), BSD-2-Clause, Copyright (c) 2017-2026 Teemu Suutari:
+  test_C1.raw    Alice's Adventures in Wonderland, from the Canterbury Corpus (public
+                 domain); also the reference text for the pack, freeze, lzop, lzfse,
+                 snappy, brotli and zlib tests.
+  test_C1.Z      block mode, 16-bit codes
+  test_C1_old.Z  16-bit codes without block mode
+Made for baler with (N)compress 5.0 (`compress -c -b N small.txt`):
+  small.txt      the first 20000 bytes of test_C1.raw
+  small.b10.Z, small.b12.Z, small.b16.Z   (ncompress cannot read back its own -b9
+                 output, so 9-bit maximum codes are not tested)

@@ -1,0 +1,20 @@
+[package]
+name = "baler-par2"
+description = "PAR2 2.0 recovery sets for baler: create, verify and repair (Reed-Solomon over GF(2^16))"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+crc32fast.workspace = true
+# RustCrypto, pure Rust; PAR2 identifies files, slices and packets by MD5.
+md-5 = { version = "0.11.0", default-features = false }
+rayon.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

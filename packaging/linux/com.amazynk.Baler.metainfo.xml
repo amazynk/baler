@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright Amazynk -->
+<component type="desktop-application">
+  <id>com.amazynk.Baler</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Baler</name>
+  <summary>Fast, safe archiver for every format</summary>
+  <developer id="com.amazynk">
+    <name>Amazynk</name>
+  </developer>
+  <description>
+    <p>
+      Baler opens, extracts and creates archives in every common format and many old ones:
+      zip, 7z, RAR, tar with gzip, Zstandard, xz, bzip2, LZ4 and lzip, plus cpio, ar, cab,
+      WIM, xar, LHA, ARJ, StuffIt, Zoo, ACE and more.
+    </p>
+    <p>Features:</p>
+    <ul>
+      <li>Browse archives, including archives nested inside archives</li>
+      <li>Extract without spilling loose files: a single top-level item lands as-is, anything else gets its own folder</li>
+      <li>Create zip, 7z and tar archives, with AES-256 encryption and split volumes</li>
+      <li>Verify archive checksums</li>
+      <li>Light and dark themes</li>
+    </ul>
+    <p>
+      Baler is written in safe Rust and uses all CPU cores. The package also contains the
+      baler command-line tool.
+    </p>
+  </description>
+  <launchable type="desktop-id">com.amazynk.Baler.desktop</launchable>
+  <icon type="stock">com.amazynk.Baler</icon>
+  <url type="homepage">https://amazynk.com/baler</url>
+  <url type="bugtracker">https://github.com/amazynk/baler/issues</url>
+  <url type="vcs-browser">https://github.com/amazynk/baler</url>
+  <url type="contact">https://amazynk.com/discord</url>
+  <categories>
+    <category>Utility</category>
+    <category>Archiving</category>
+    <category>Compression</category>
+  </categories>
+  <keywords>
+    <keyword>archive</keyword>
+    <keyword>compress</keyword>
+    <keyword>extract</keyword>
+    <keyword>zip</keyword>
+    <keyword>7z</keyword>
+    <keyword>rar</keyword>
+    <keyword>tar</keyword>
+  </keywords>
+  <provides>
+    <binary>baler</binary>
+  </provides>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <branding>
+    <color type="primary" scheme_preference="light">#8EA2FF</color>
+    <color type="primary" scheme_preference="dark">#3651D4</color>
+  </branding>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-01">
+      <description>
+        <p>First release.</p>
+      </description>
+    </release>
+  </releases>
+</component>

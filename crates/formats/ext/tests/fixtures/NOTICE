@@ -1,0 +1,26 @@
+Made for baler by crates/formats/disk/tests/make-fixtures.sh with `mke2fs -d` (e2fsprogs)
+from a small generated tree (plus a hard link, a sparse file and a FIFO); stored
+gzip-compressed. Each passes `e2fsck -fn`.
+
+- ext2.img: ext2, 1 KiB blocks, classic block maps (indirect blocks for big.bin).
+- ext4.img: ext4 defaults (extents, journal), 1 KiB blocks.
+- ext4_inline.img: ext4 with inline_data and no journal, 4 KiB blocks (7-Zip cannot read
+  inline data; checked against debugfs instead).
+- ext3_journal.img, ext4_journal.img, ext4_journal_v2.img: small volumes (hello.txt,
+  other.txt, deep.txt) left with an unreplayed journal by
+  crates/formats/disk/tests/ext_journal.sh through debugfs's journal_open/journal_write/
+  journal_close: a committed transaction renaming hello.txt to jello.txt and rewriting its
+  block, a block logged then revoked, and an uncommitted transaction. ext3 without journal
+  checksums; ext4 with v3 checksums and 64-bit tags; ext4 with v2 checksums. `e2fsck -fy`
+  on a copy replays them to jello.txt = "JOURNALED!!\n" and other.txt unchanged, which is
+  what baler shows. 7-Zip does not replay journals (it shows hello.txt).
+- ext4_fast_commit.img: ext4 (`mke2fs -O fast_commit,^metadata_csum -J size=2`, 1 KiB
+  blocks) holding hello.txt, other.txt, deep.txt and two.bin, then given unreplayed fast
+  commits by crates/formats/disk/tests/ext_fast_commit.py (only a mounted kernel writes
+  them): needs_recovery, an empty jbd2 log, and in the fast-commit area HEAD, five
+  commits (hello.txt moved to a new block with new contents, a new fc_new.txt, other.txt
+  unlinked, a hard link `deep link.txt`, two.bin's second block punched) and a sixth
+  whose TAIL CRC is wrong. `e2fsck -fy` (1.47.4) on a copy replays exactly the five, as
+  debugfs then shows (hello.txt = "hello fast commit\n", fc_new.txt, `deep link.txt`
+  sharing deep.txt's inode, two.bin's second KiB zeros, no other.txt); baler shows the
+  same. 7-Zip does not replay journals.

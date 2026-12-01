@@ -1,0 +1,14 @@
+[package]
+name = "baler-format-volume"
+description = "Shared plumbing for baler's disk-image and file-system readers: random-access volumes, block runs, listings"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+baler-format-legacy = { path = "../legacy" }
+
+[lints]
+workspace = true

@@ -1,0 +1,8 @@
+/target
+*.baler-partial
+/bench-data
+/packaging/build
+/dist
+__pycache__/
+.claude/
+.DS_Store

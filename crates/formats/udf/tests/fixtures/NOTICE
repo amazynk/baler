@@ -1,0 +1,13 @@
+Made for baler by crates/formats/disk/tests/make-fixtures.sh: `genisoimage -udf -R -J`
+(cdrkit), a UDF 1.02 / ISO 9660 bridge image of a small generated tree; stored
+gzip-compressed. Cross-checked with 7-Zip (`7z x -tudf`). No tool here writes UDF 2.50+
+metadata partitions, so those are not covered by a fixture.
+
+vat150.img and vat201.img are written by crates/formats/disk/tests/udf_vat_make.py
+(mkudffs is not installed, and does not write virtual partitions): UDF images with a
+physical and a virtual partition, as packet-writing software leaves a CD-R or DVD-R. The
+file set, file entries and directories live in the virtual partition, mapped out of
+order by the VAT at the end of the image (old-style UDF 1.50 VAT, and the UDF 2.01 VAT
+with its header), with a superseded VAT a few blocks before. Only generated data. 7-Zip
+does not read virtual partitions, so the contents are checked against what the
+generator wrote.

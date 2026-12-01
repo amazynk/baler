@@ -1,0 +1,18 @@
+[package]
+name = "baler-format-chm"
+description = "Microsoft Compiled HTML Help (CHM) files for baler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+baler-format-legacy = { path = "../legacy" }
+compcol = { workspace = true, features = ["lzx"] }
+
+[dev-dependencies]
+crc32fast.workspace = true
+
+[lints]
+workspace = true

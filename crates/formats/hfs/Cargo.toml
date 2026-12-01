@@ -1,0 +1,21 @@
+[package]
+name = "baler-format-hfs"
+description = "HFS+ and HFSX reading for baler: catalog, forks, hard links, symlinks, decmpfs compression"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-codec-lzfse.workspace = true
+baler-codec-zlib.workspace = true
+baler-core.workspace = true
+baler-format-legacy = { path = "../legacy" }
+baler-format-volume = { path = "../volume" }
+unicode-normalization.workspace = true
+
+[dev-dependencies]
+flate2.workspace = true
+
+[lints]
+workspace = true

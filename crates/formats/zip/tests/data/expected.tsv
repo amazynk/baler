@@ -1,0 +1,60 @@
+implode.zip		4k-2trees.txt	39999	ff103b57
+implode.zip		4k-2trees.bin	7000	ff63fe03
+implode.zip		4k-3trees.txt	39999	ff103b57
+implode.zip		4k-3trees.bin	7000	ff63fe03
+implode.zip		8k-2trees.txt	39999	ff103b57
+implode.zip		8k-2trees.bin	7000	ff63fe03
+implode.zip		8k-3trees.txt	39999	ff103b57
+implode.zip		8k-3trees.bin	7000	ff63fe03
+shrink.zip		text.txt	39999	ff103b57
+shrink.zip		cleared.txt	400000	384d4db7
+shrink.zip		kwkwk.txt	3600	13d64cfd
+shrink.zip		noise.bin	3000	5dc591f9
+shrink.zip		small.txt	13	1b0491fa
+reduce.zip		hamlet-1.txt	2048	aaa1c008
+reduce.zip		hamlet-2.txt	2048	aaa1c008
+reduce.zip		hamlet-3.txt	2048	aaa1c008
+reduce.zip		hamlet-4.txt	2048	aaa1c008
+zstd.zip		method93.txt	39999	ff103b57
+zstd.zip		method20.txt	39999	ff103b57
+zstd.zip		two-frames.bin	41999	83af19b2
+zstd.zip		empty.txt	0	00000000
+zipcrypto-legacy.zip	baler	stored.txt	5000	97d97c04
+zipcrypto-legacy.zip	baler	shrink.txt	5000	97d97c04
+zipcrypto-legacy.zip	baler	implode.txt	5000	97d97c04
+methods-7zip.zip		bzip2.txt	28033	173ba986
+methods-7zip.zip		deflate64.txt	28197	7fb14551
+methods-7zip.zip		lzma.txt	28040	e3590f80
+methods-7zip.zip		ppmd.txt	28045	5b8cb91c
+methods-7zip.zip		xz.txt	27758	400b8a64
+zip_lzma.zipx		vimrc	912	ba8e3baa
+zip_zstd.zipx		vimrc	912	ba8e3baa
+zip_bzip2.zipx		vimrc	912	ba8e3baa
+zip_traditional_encryption_data.zip	12345678	bar.txt	495	a4d8fd47
+zip_traditional_encryption_data.zip	12345678	foo.txt	495	b493c7eb
+zstd-encrypted.zip	baler	zc-crc.txt	3000	b9f9352a
+zstd-encrypted.zip	baler	zc-time.txt	3000	b9f9352a
+zstd-encrypted.zip	baler	aes128-ae1.txt	3000	b9f9352a
+zstd-encrypted.zip	baler	aes128-ae2.txt	3000	b9f9352a
+zstd-encrypted.zip	baler	aes192-ae1.txt	3000	b9f9352a
+zstd-encrypted.zip	baler	aes256-ae1.txt	3000	b9f9352a
+zstd-encrypted.zip	baler	aes256-ae2.txt	3000	b9f9352a
+zstd-encrypted.zip	baler	aes-empty.txt	0	00000000
+zstd-encrypted.zip	baler	aes-empty-stored.txt	0	00000000
+zstd-encrypted.zip	baler	aes-two-frames.bin	5000	44392234
+zstd-encrypted.zip	baler	aes-deflate.txt	3000	b9f9352a
+zstd-encrypted.zip	baler	bad-date.txt	3000	b9f9352a
+zstd-encrypted.zip	baler	bad-date-deflate.txt	3000	b9f9352a
+zstd-encrypted.zip	baler	collide.txt	3000	b9f9352a
+bsdtar-zstd-aes128.zip	baler	notes.txt	8895	32c4ca16
+bsdtar-zstd-aes128.zip	baler	small.txt	5	d03fc410
+bsdtar-zstd-aes256.zip	baler	notes.txt	8895	32c4ca16
+bsdtar-zstd-aes256.zip	baler	small.txt	5	d03fc410
+bsdtar-zstd-zipcrypt.zip	baler	notes.txt	8895	32c4ca16
+bsdtar-zstd-zipcrypt.zip	baler	small.txt	5	d03fc410
+zipcrypto-infozip-stream.zip	baler	-	8895	32c4ca16
+zipcrypto-infozip-stream.zip	baler	small.txt	5	d03fc410
+aes256-7zip.zip	baler	notes.txt	8895	32c4ca16
+aes256-7zip.zip	baler	small.txt	5	d03fc410
+zstd-encrypted.zip	baler	zc-method20.txt	3000	b9f9352a
+zstd-encrypted.zip	baler	aes192-ae2.txt	3000	b9f9352a

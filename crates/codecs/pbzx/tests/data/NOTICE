@@ -1,0 +1,11 @@
+lzraven.aar is the test archive of libNeoAppleArchive (github.com/0xilis/libNeoAppleArchive,
+tests/lzraven.aar, MIT, Copyright (c) 2024 Snoolie K), unchanged: an Apple Archive in a
+`pbzm` (LZRAVEN) container, which baler refuses by name.
+
+The LZFSE test wraps crates/codecs/lzfse/tests/data/test_C1.lzfse (made by Apple's lzfse
+reference encoder, see that directory's NOTICE) as a `pbze` block.
+
+lz4.aar was made on macOS 27.2 with `aa archive -d in -o lz4.aar -a lz4`, where `in`
+holds lines.txt: the 3000 lines "line 00000 of the LZ4 test file" to "line 02999 ...".
+Its one block is two `bv41` frames (65536 and 30707 bytes), the second referring back
+into the first.

@@ -1,0 +1,441 @@
+// Data and callbacks shared between the Slint views and the Rust controllers.
+
+// Entry kinds: 0 folder, 1 file, 2 archive.
+export struct EntryRow {
+    name: string,
+    meta: string,
+    kind: int,
+    size: string,
+    packed: string,
+    ratio: float,
+    ratio-text: string,
+    date: string,
+    selected: bool,
+    current: bool,
+    encrypted: bool,
+}
+
+export struct Crumb {
+    label: string,
+    tag: string,
+    is-arc: bool,
+}
+
+export struct TreeRow {
+    label: string,
+    depth: int,
+    kind: int,
+    expandable: bool,
+    expanded: bool,
+    current: bool,
+}
+
+export struct RecentRow {
+    name: string,
+    folder: string,
+    tag: string,
+    detail: string,
+}
+
+// Preview colours: 0 text, 1 key, 2 string, 3 muted.
+export struct Span {
+    text: string,
+    tone: int,
+}
+
+export struct PreviewLine {
+    spans: [Span],
+}
+
+export struct Detail {
+    label: string,
+    value: string,
+}
+
+// check: 0 none, 1 stored but not verified, 2 verified, 3 failed, 4 encrypted.
+export struct Inspector {
+    visible: bool,
+    multi: bool,
+    name: string,
+    kind-line: string,
+    kind: int,
+    preview: [PreviewLine],
+    preview-note: string,
+    // The preview is a hex dump: shown only on request, below the details.
+    preview-hex: bool,
+    check: int,
+    check-text: string,
+    details: [Detail],
+    // Mac metadata files the listing leaves out (at an archive's top level).
+    mac-hidden: int,
+    open-label: string,
+}
+
+// A running job, as the progress meters show it (`jobs.rs` fills it from `meter.rs`).
+export struct Job {
+    active: bool,
+    label: string,
+    progress: float,
+    // The total is unknown: the bar sweeps instead of filling.
+    indeterminate: bool,
+    // `64%`; empty while indeterminate.
+    percent: string,
+    // Smoothed speed and the peak so far: `1.9 GB/s`.
+    rate: string,
+    peak: string,
+    // `2 s left`, `Stalled`, or empty while not known.
+    eta: string,
+    stalled: bool,
+    // `0:42`.
+    elapsed: string,
+    // `1.2 GB of 3.4 GB`.
+    amount: string,
+    // While compressing: `840 MB written · 62% smaller`; empty otherwise.
+    output: string,
+    // The entry being worked on: its name and the folder it is in.
+    item-name: string,
+    item-dir: string,
+    // Recent speeds as SVG path commands in a 100×32 box: the line and the area under it.
+    spark-line: string,
+    spark-area: string,
+    // The accessible value: percent and time left.
+    status: string,
+}
+
+export struct TabInfo {
+    title: string,
+    active: bool,
+}
+
+export struct GoalCard {
+    goal: string,
+    size: string,
+    time: string,
+    name: string,
+    format: int,
+}
+
+export struct FormatRow {
+    name: string,
+    sub: string,
+    size: string,
+    size-pct: float,
+    time: string,
+    time-pct: float,
+    opens: string,
+}
+
+export struct FileTypeRow {
+    extensions: string,
+    description: string,
+    writable: bool,
+}
+
+export struct Command {
+    name: string,
+    hint: string,
+}
+
+// One checksum line. state: 0 plain, 1 matches the stored CRC, 2 does not.
+export struct HashRow {
+    label: string,
+    value: string,
+    state: int,
+}
+
+// The checksums of one entry; `note` says why there are none (an error).
+export struct HashEntry {
+    name: string,
+    path: string,
+    rows: [HashRow],
+    note: string,
+}
+
+// The preview pane. kind: 0 nothing selected, 1 image, 2 text, 3 hex, 4 archive summary,
+// 5 a message only (`note`).
+export struct PreviewData {
+    kind: int,
+    title: string,
+    subtitle: string,
+    image: image,
+    lines: [PreviewLine],
+    details: [Detail],
+    note: string,
+    loading: bool,
+}
+
+// Window-level state: screen, tabs, drag and drop, modal prompts.
+export global App {
+    // 0 start, 1 browse, 2 create.
+    in property <int> screen: 0;
+    in property <[TabInfo]> tabs;
+    in property <bool> tabs-enabled;
+    in property <bool> drop-hover;
+    // On a Mac the system draws the three window buttons over the title bar, which
+    // leaves room for them; without it (screenshots) they are drawn here.
+    in property <bool> system-buttons;
+    in property <[RecentRow]> recent;
+    in property <bool> maximized;
+    // Password prompt.
+    in property <bool> asking-password;
+    in property <string> password-for;
+    in property <string> password-error;
+    // Offer to keep the password in the system keychain (where there is one).
+    in property <bool> keychain-available;
+    in-out property <bool> password-remember;
+    // Comment editor.
+    in property <bool> editing-comment;
+    in property <string> comment-for;
+    in-out property <string> comment-text;
+    // Name-encoding picker: the `Charset::common()` names and the one in use.
+    in property <bool> picking-charset;
+    in property <[string]> charsets;
+    in property <int> charset-current: -1;
+    // Checksums of the selection.
+    in property <bool> sums-open;
+    in property <[HashEntry]> sums;
+    in property <bool> sums-running;
+    in property <float> sums-progress;
+    in property <string> sums-status;
+    // Supported file types table modal.
+    in property <bool> formats-open;
+    in property <[FileTypeRow]> formats;
+    in-out property <string> formats-query;
+    in property <string> formats-summary;
+    // The crash-report offer, shown at start after a crash.
+    in property <bool> crash-pending;
+    in property <string> crash-report;
+    // First crash: whether to keep offering (the setting starts off).
+    in property <bool> crash-first;
+    in-out property <bool> crash-offer;
+    in-out property <bool> crash-viewing;
+    // Rename prompt.
+    in property <bool> renaming;
+    in-out property <string> rename-text;
+    // New archive input-kind prompt (on platforms whose file picker separates files and folders).
+    in-out property <bool> picking-new-inputs;
+    // Zynk install offer, shown when Send/Share with Zynk is clicked without Zynk installed.
+    in-out property <bool> zynk-offer;
+    in property <bool> zynk-offer-share;
+    in property <string> zynk-offer-hint;
+    // Confirmation prompt.
+    in property <bool> confirming;
+    in property <string> confirm-title;
+    in property <string> confirm-body;
+    in property <string> confirm-action;
+    // A transient message in the status bar or start screen.
+    in property <string> message;
+    in property <bool> message-is-error;
+    // What the message offers to do next ("Show in Finder"), or nothing.
+    in property <string> message-action;
+    callback message-action-clicked();
+
+    callback theme-picked(int);
+    callback density-picked(bool);
+    callback zoom-in();
+    callback zoom-out();
+    callback zoom-reset();
+    callback open-settings();
+    callback open-about();
+    callback open-discord();
+    callback open-website();
+    callback open-app(string);
+    callback get-zynk();
+    callback open-dialog();
+    callback new-archive();
+    callback new-archive-files();
+    callback new-archive-folders();
+    callback open-recent(int);
+    callback minimize();
+    callback toggle-maximize();
+    callback close();
+    callback close-archive();
+    callback tab-selected(int);
+    callback tab-closed(int);
+    callback password-entered(string);
+    callback password-cancelled();
+    callback rename-accepted(string);
+    callback rename-cancelled();
+    callback confirm-accepted();
+    callback confirm-cancelled();
+    callback comment-accepted(string);
+    callback comment-cancelled();
+    callback charset-picked(int);
+    callback charset-cancelled();
+    callback sums-cancel();
+    callback sums-copy();
+    callback sums-close();
+    callback open-formats();
+    callback formats-filter(string);
+    callback formats-close();
+    callback crash-copy();
+    callback crash-issue();
+    callback crash-delete();
+    callback crash-dismissed();
+}
+
+// The browse screen.
+export global Browse {
+    in property <[Crumb]> crumbs;
+    in property <bool> can-back;
+    in property <bool> can-forward;
+    in property <[TreeRow]> tree;
+    in property <[EntryRow]> rows;
+    in property <int> current: -1;
+    in property <Inspector> inspector;
+    in property <string> counts;
+    in property <int> unsafe-count;
+    in property <string> unsafe-tooltip;
+    in property <string> empty-text;
+    in property <Job> job;
+    in property <bool> editable;
+    // Why adding, deleting and renaming are off, when they are.
+    in property <string> read-only-reason;
+    // 0 name, 1 size, 2 packed, 3 ratio, 4 modified; negative means descending.
+    in property <int> sort-column: 0;
+    in property <bool> sort-descending;
+    in-out property <string> query;
+    in property <[Command]> commands;
+    // Search the whole archive (a flat list with paths) instead of filtering this folder.
+    in-out property <bool> search-all: true;
+    // A file opened from the archive changed on disk: its name, or "" for no bar.
+    in property <string> changed-file;
+    // The inspector's hex dump of a binary entry's first bytes is expanded (off until the
+    // user opens it; it stays open for the session).
+    in-out property <bool> hex-open: false;
+    // The preview pane.
+    in-out property <bool> preview-open;
+    in property <PreviewData> preview;
+    // Legacy names: the charset in use, shown in the status bar ("" hides it).
+    in property <string> charset;
+    // PAR2 recovery data (`archive.par2`) sits next to the archive.
+    in property <bool> has-recovery;
+    // The archive comment (and the selected entry's, in the inspector).
+    in property <string> comment;
+    in property <bool> comment-editable;
+
+    callback back();
+    callback forward();
+    callback up();
+    callback nav-left();
+    callback nav-right();
+    callback crumb-clicked(int);
+    callback tree-clicked(int);
+    callback tree-toggled(int);
+    callback recent-clicked(int);
+    callback query-edited(string);
+    callback query-accepted(string);
+    callback command-run(int);
+    // Row index, ctrl/cmd held, shift held.
+    callback row-pressed(int, bool, bool);
+    callback row-activated(int);
+    // Keyboard: delta rows (or ±100000 for home/end), shift held.
+    callback move-cursor(int, bool);
+    callback select-all();
+    callback sort-by(int);
+    callback extract();
+    callback extract-to();
+    // Copies the selection to the clipboard as files (Ctrl+C).
+    callback copy-selected();
+    callback add();
+    callback add-folders();
+    callback open-current();
+    callback test();
+    callback delete-selected();
+    callback rename-current();
+    callback cancel-job();
+    callback search-scope(bool);
+    callback update-changed();
+    callback discard-changed();
+    callback preview-toggled(bool);
+    callback pick-charset();
+    callback edit-comment();
+    callback checksums();
+    callback verify-recovery();
+    callback send-with-zynk();
+    callback share-with-zynk();
+}
+
+// The create screen.
+export global Create {
+    in property <string> title;
+    in property <string> summary;
+    in property <string> sample-note;
+    in property <bool> analysing;
+    in property <[GoalCard]> goals;
+    in property <[FormatRow]> formats;
+    in property <int> selected: -1;
+    in-out property <bool> compare-open: true;
+    in-out property <string> name;
+    in property <string> destination;
+    in property <string> command;
+    in property <bool> password-supported;
+    in property <int> level;
+    in property <int> level-min;
+    in property <int> level-max;
+    in-out property <string> password;
+    in-out property <bool> split;
+    in-out property <string> volume-size: "1 GB";
+    in-out property <bool> test-after: true;
+    // PAR2 recovery data: 0 off, else this percentage (5, 10, 20).
+    in-out property <int> recovery: 0;
+    // A self-extracting .exe: possible for 7z and zip when the stub is installed.
+    in-out property <bool> sfx;
+    in property <bool> sfx-possible;
+    // Why it is off, when it is.
+    in property <string> sfx-reason;
+
+    callback pick(int);
+    callback add-files();
+    callback add-folders();
+    callback name-edited(string);
+    callback choose-destination();
+    callback level-changed(int);
+    callback options-changed();
+    callback copy-command();
+    callback compress();
+    callback cancel();
+}
+
+// The settings window.
+export global Prefs {
+    in-out property <int> section: 1;
+    in-out property <bool> tabs;
+    in-out property <bool> notify: true;
+    in property <string> config-path;
+    // Language: index into `languages` (0 follows the system).
+    in property <[string]> languages;
+    in property <int> language: 0;
+    in-out property <bool> crash-offer;
+    in property <bool> keychain-available;
+    // Renderer: 0 automatic, 1 GPU, 2 software (takes effect at the next start), and
+    // what the open windows use.
+    in property <int> renderer;
+    in property <string> renderer-active;
+    // List the `__MACOSX` folder and `._` files of archives made on a Mac.
+    in-out property <bool> mac-metadata;
+    // Whole-app zoom percentage (70–200, default 100).
+    in property <int> zoom: 100;
+    // Default goal card on the create screen: 0 balanced, 1 fastest, 2 opens anywhere, 3 smallest.
+    in property <int> default-goal: 0;
+    in-out property <bool> test-after-create: true;
+    in-out property <bool> open-after-extract: false;
+    in-out property <bool> confirm-delete: true;
+    in property <string> version;
+    in property <bool> dozed-offered;
+
+    callback accent-picked(int);
+    callback color-theme-picked(int);
+    callback zoom-changed(int);
+    callback default-goal-picked(int);
+    callback test-after-create-toggled(bool);
+    callback open-after-extract-toggled(bool);
+    callback confirm-delete-toggled(bool);
+    callback tabs-toggled(bool);
+    callback animations-toggled(bool);
+    callback notify-toggled(bool);
+    callback language-picked(int);
+    callback crash-offer-toggled(bool);
+    callback renderer-picked(int);
+    callback mac-metadata-toggled(bool);
+}

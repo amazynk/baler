@@ -1,0 +1,20 @@
+[package]
+name = "baler-format-aar"
+description = "Apple Archive (.aar, .yaa) for baler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-core.workspace = true
+baler-format-legacy = { path = "../legacy" }
+sha1.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+baler-codec-pbzx.workspace = true
+flate2.workspace = true
+
+[lints]
+workspace = true

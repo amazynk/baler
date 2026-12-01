@@ -1,0 +1,9 @@
+File	Component_	FileName	FileSize	Version	Language	Attributes	Sequence
+s72	s72	l255	i4	S72	S20	I2	i2
+File	File
+app_exe	Main	app.exe	60526				1
+readme_txt	Docs	README~1.TXT|Read Me.txt	27				2
+empty_dat	Same	empty.dat	0				3
+notes_md	Main	NOTES.MD|notes.md	10240				4
+LICENSE	Docs	LICENSE.TXT|License.txt	11357				5
+ext_bin	Main	ext.bin	5				6

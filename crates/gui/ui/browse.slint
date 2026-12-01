@@ -1,0 +1,1849 @@
+// The browse screen: the archive's folders down the left; beside them one bar (back and
+// forward, the path, search, the actions), the list, the details and the status bar.
+// `design/prototype/index.html` is the drawing.
+
+import { ListView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Icon, Icons } from "icons.slint";
+import { IconButton, Button, LinkButton, NavPair, Segmented, Label, FieldRing, ScrollIndicator, Focus, Tip } from "widgets.slint";
+import { App, Browse, EntryRow, TreeRow, Crumb, Command, PreviewLine } from "state.slint";
+import { JobMeter } from "meter.slint";
+import { MoveArea, Brand, Lights, WindowControls, TabStrip, CommunityLinks } from "titlebar.slint";
+
+// One step of the path: the archive, a folder in it, or an archive inside it.
+component CrumbButton inherits Rectangle {
+    in property <Crumb> crumb;
+    in property <int> index;
+    in property <bool> last;
+    // Off for the copies that are only measured.
+    in property <bool> live: true;
+    property <bool> hover;
+    height: Theme.control;
+    border-radius: 6px;
+    background: root.hover ? Theme.fill : transparent;
+    animate background { duration: Theme.anim; }
+    // The button itself, which a measured copy is not (to the pointer, the keyboard or a
+    // screen reader).
+    if root.live: Rectangle {
+        accessible-role: button;
+        accessible-label: crumb.label;
+        accessible-action-default => { Browse.crumb-clicked(root.index); }
+        TouchArea {
+            clicked => { Browse.crumb-clicked(root.index); }
+            changed has-hover => { root.hover = self.has-hover; }
+        }
+        Focus {
+            radius: 6px;
+            activate => { Browse.crumb-clicked(root.index); }
+        }
+    }
+    HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 7px;
+        spacing: 6px;
+        if crumb.is-arc: Icon {
+            y: (parent.height - self.height) / 2;
+            commands: Icons.archive;
+            size: 16px;
+            weight: 1.75;
+            stroke: Theme.arc;
+        }
+        Text {
+            text: crumb.label;
+            font-size: 14px;
+            font-weight: last ? 600 : 400;
+            color: last ? Theme.text : Theme.muted;
+            vertical-alignment: center;
+            overflow: elide;
+            max-width: 260px;
+        }
+    }
+}
+
+// The path from `from` on; the steps before it fold into one "…" that goes to the last
+// of them.
+component CrumbRow inherits HorizontalLayout {
+    in property <int> from;
+    in property <bool> live: true;
+    // Room for the focus ring, which is drawn outside a step.
+    padding-left: 3px;
+    padding-right: 3px;
+    spacing: 1px;
+    alignment: start;
+    if root.from > 0: fold := Rectangle {
+        property <bool> hover;
+        y: (parent.height - self.height) / 2;
+        width: Theme.control;
+        height: Theme.control;
+        border-radius: 6px;
+        background: self.hover ? Theme.fill : transparent;
+        animate background { duration: Theme.anim; }
+        if root.live: Rectangle {
+            accessible-role: button;
+            accessible-label: Browse.crumbs[root.from - 1].label;
+            accessible-action-default => { Browse.crumb-clicked(root.from - 1); }
+            TouchArea {
+                clicked => { Browse.crumb-clicked(root.from - 1); }
+                changed has-hover => { fold.hover = self.has-hover; }
+            }
+            Focus {
+                radius: 6px;
+                activate => { Browse.crumb-clicked(root.from - 1); }
+            }
+        }
+        Text {
+            text: "…";
+            font-size: 14px;
+            font-weight: 600;
+            color: Theme.muted;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    for crumb[i] in Browse.crumbs: HorizontalLayout {
+        spacing: 1px;
+        if i >= root.from && i > 0: Icon {
+            y: (parent.height - self.height) / 2;
+            commands: Icons.forward;
+            size: 14px;
+            weight: 2;
+            stroke: Theme.faint;
+        }
+        if i >= root.from: CrumbButton {
+            y: (parent.height - self.height) / 2;
+            crumb: crumb;
+            index: i;
+            last: i == Browse.crumbs.length - 1;
+            live: root.live;
+        }
+    }
+}
+
+// The whole path where it fits. Where it does not, the folder you are in keeps its name
+// and the start of the path folds away, instead of every name being cut short.
+component Crumbs inherits Rectangle {
+    property <int> count: Browse.crumbs.length;
+    property <int> from: root.count <= 1 || all.preferred-width <= root.width ? 0
+        : root.count > 3 && most.preferred-width <= root.width ? root.count - 3
+        : root.count > 2 && tail.preferred-width <= root.width ? root.count - 2
+        : root.count - 1;
+    clip: true;
+    // Asks for the whole path, so that the search field gives way before a step folds,
+    // and never goes below what a short name needs.
+    // (The few pixels over: the path gives a little as the search field shrinks, and
+    // must not fold for that.)
+    preferred-width: all.preferred-width + 4px;
+    min-width: min(all.preferred-width, 140px);
+    // Never drawn: these are here for their widths.
+    all := CrumbRow {
+        visible: false;
+        live: false;
+        from: 0;
+        width: self.preferred-width;
+        height: parent.height;
+    }
+    most := CrumbRow {
+        visible: false;
+        live: false;
+        from: max(0, root.count - 3);
+        width: self.preferred-width;
+        height: parent.height;
+    }
+    tail := CrumbRow {
+        visible: false;
+        live: false;
+        from: max(0, root.count - 2);
+        width: self.preferred-width;
+        height: parent.height;
+    }
+    // In a Flickable so that what it holds does not decide how wide this is (which would
+    // go round in a circle: the width picks `from`, and `from` the width).
+    Flickable {
+        interactive: false;
+        content-width: self.width;
+        content-height: self.height;
+        CrumbRow {
+            from: root.from;
+            width: parent.width;
+            height: parent.height;
+        }
+    }
+}
+
+// Search and command field; text starting with ">" lists commands.
+component SearchField inherits Rectangle {
+    out property <bool> has-focus: input.has-focus;
+    out property <bool> command-mode: input.has-focus && Browse.query.character-count > 0 && Browse.commands.length > 0;
+    in-out property <int> command-index: 0;
+    // How far down the command list may reach before it scrolls.
+    in property <length> list-room: 400px;
+    callback leave();
+    // The command list: a row and the gap under it, scrolled to keep the chosen one in view.
+    property <length> pitch: 29px;
+    property <length> list-content: Browse.commands.length * root.pitch;
+    property <length> list-visible: min(root.list-content, max(120px, root.list-room) - 8px);
+    property <length> list-scroll;
+    changed command-index => {
+        if root.command-index * root.pitch < -root.list-scroll {
+            root.list-scroll = -root.command-index * root.pitch;
+        } else if (root.command-index + 1) * root.pitch > -root.list-scroll + root.list-visible {
+            root.list-scroll = root.list-visible - (root.command-index + 1) * root.pitch;
+        }
+    }
+    public function focus-field() {
+        input.focus();
+        input.select-all();
+    }
+    // Focus with the cursor at the end, for type-to-filter.
+    public function focus-end() {
+        input.focus();
+        input.set-selection-offsets(2147483647, 2147483647);
+    }
+    // Takes the room that is left once the path has what it needs, and is the first to
+    // give way in a narrow window.
+    preferred-width: 210px;
+    min-width: 84px;
+    max-width: 240px;
+    horizontal-stretch: 1;
+    height: Theme.control;
+    border-radius: Theme.radius;
+    background: input.has-focus ? Theme.surface : Theme.fill;
+    border-width: input.has-focus ? 1px : 0;
+    border-color: Theme.focus-ring;
+    if input.has-focus: FieldRing { w: root.width; h: root.height; }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 6px;
+        spacing: 6px;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            commands: Icons.search;
+            size: 14px;
+            weight: 2;
+            stroke: Theme.muted;
+        }
+        FocusScope {
+            horizontal-stretch: 1;
+            capture-key-pressed(e) => {
+                if e.text == Key.Escape {
+                    if Browse.query != "" {
+                        Browse.query = "";
+                        Browse.query-edited("");
+                    }
+                    root.leave();
+                    return accept;
+                }
+                if root.command-mode {
+                    if e.text == Key.DownArrow {
+                        root.command-index = Math.min(root.command-index + 1, Browse.commands.length - 1);
+                        return accept;
+                    }
+                    if e.text == Key.UpArrow {
+                        root.command-index = Math.max(root.command-index - 1, 0);
+                        return accept;
+                    }
+                    if e.text == Key.Return {
+                        Browse.command-run(root.command-index);
+                        root.leave();
+                        return accept;
+                    }
+                } else if e.text == Key.DownArrow || e.text == Key.Return {
+                    root.leave();
+                    return accept;
+                }
+                reject
+            }
+            input := TextInput {
+                text <=> Browse.query;
+                vertical-alignment: center;
+                single-line: true;
+                color: Theme.text;
+                font-size: 13px;
+                selection-background-color: Theme.accent-soft;
+                selection-foreground-color: Theme.accent-text;
+                accessible-label: Browse.search-all ? @tr("Search the whole archive") : @tr("Filter this folder, or type > for a command");
+                edited => {
+                    root.command-index = 0;
+                    Browse.query-edited(self.text);
+                }
+                Text {
+                    visible: input.text == "";
+                    text: @tr("Search");
+                    color: Theme.hint;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                    width: parent.width;
+                    height: parent.height;
+                    overflow: elide;
+                }
+            }
+        }
+        if Browse.query != "": Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            background: clear.has-hover ? Theme.muted : Theme.faint;
+            accessible-role: button;
+            accessible-label: @tr("Clear the search");
+            accessible-action-default => { clear.clicked(); }
+            Icon {
+                commands: Icons.close;
+                size: 9px;
+                weight: 3;
+                stroke: Theme.surface;
+            }
+            clear := TouchArea {
+                clicked => {
+                    Browse.query = "";
+                    Browse.query-edited("");
+                }
+            }
+        }
+    }
+    // The shortcut, where the field is wide enough for it and the word. (Not in the row
+    // above: there its width would decide the field's, which decides whether it shows.)
+    if Browse.query == "" && !input.has-focus && root.width >= 150px: Text {
+        x: parent.width - self.width - 8px;
+        text: Theme.mac ? "⌘F" : @tr("Ctrl F");
+        font-size: 11px;
+        color: Theme.hint;
+        vertical-alignment: center;
+    }
+    // Command suggestions, drawn over the content below the bar.
+    if root.command-mode: Rectangle {
+        x: 0;
+        y: parent.height + 6px;
+        width: 320px;
+        height: root.list-visible + 8px;
+        border-radius: 8px;
+        background: Theme.raised;
+        border-width: 1px;
+        border-color: Theme.border2;
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 8px;
+        drop-shadow-color: #00000038;
+        clip: true;
+        Flickable {
+            y: 4px;
+            height: root.list-visible;
+            content-height: root.list-content;
+            content-y <=> root.list-scroll;
+            VerticalLayout {
+                width: parent.width;
+                padding-left: 4px;
+                padding-right: 4px;
+                spacing: 1px;
+                for cmd[i] in Browse.commands: Rectangle {
+                    height: root.pitch - 1px;
+                    border-radius: 5px;
+                    background: i == root.command-index ? Theme.accent-color : transparent;
+                    TouchArea {
+                        clicked => {
+                            Browse.command-run(i);
+                            root.leave();
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        spacing: 10px;
+                        Text {
+                            text: cmd.name;
+                            font-size: 13px;
+                            color: i == root.command-index ? Theme.accent-fg : Theme.text;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        Text {
+                            text: cmd.hint;
+                            font-size: 12px;
+                            color: i == root.command-index ? Theme.accent-fg : Theme.hint;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+        ScrollIndicator {
+            x: parent.width - self.width - 1px;
+            y: 4px;
+            height: parent.height - 8px;
+            viewport-height: root.list-content;
+            visible-height: root.list-visible;
+            viewport-y <=> root.list-scroll;
+        }
+    }
+}
+
+// The main action and, beside it, the choice of where to.
+component ExtractButton inherits HorizontalLayout {
+    spacing: 0;
+    height: Theme.control;
+    Rectangle {
+        border-top-left-radius: Theme.radius;
+        border-bottom-left-radius: Theme.radius;
+        background: main.has-hover ? Theme.accent-hover : Theme.accent-color;
+        accessible-role: button;
+        accessible-label: @tr("Extract here");
+        accessible-action-default => { Browse.extract(); }
+        animate background { duration: Theme.anim; }
+        HorizontalLayout {
+            padding-left: 11px;
+            padding-right: 10px;
+            spacing: 6px;
+            Icon {
+                y: (parent.height - self.height) / 2;
+                commands: Icons.extract;
+                size: 14px;
+                weight: 2;
+                stroke: Theme.accent-fg;
+            }
+            Text {
+                text: @tr("Extract");
+                font-weight: 500;
+                color: Theme.accent-fg;
+                vertical-alignment: center;
+            }
+        }
+        main := TouchArea {
+            clicked => { Browse.extract(); }
+        }
+        Focus {
+            radius: Theme.radius;
+            activate => { Browse.extract(); }
+        }
+        Tooltip {
+            Tip { text: @tr("Extract here"); }
+        }
+    }
+    where := ContextMenuArea {
+        width: 24px;
+        height: Theme.control;
+        Menu {
+            MenuItem {
+                title: @tr("Extract here");
+                activated => { Browse.extract(); }
+            }
+            MenuItem {
+                title: @tr("Extract to…");
+                activated => { Browse.extract-to(); }
+            }
+        }
+        Rectangle {
+            border-top-right-radius: Theme.radius;
+            border-bottom-right-radius: Theme.radius;
+            background: more.has-hover ? Theme.accent-hover : Theme.accent-color;
+            accessible-role: button;
+            accessible-label: @tr("Choose where to extract");
+            accessible-action-default => { more.clicked(); }
+            animate background { duration: Theme.anim; }
+            Rectangle {
+                x: 0;
+                width: 1px;
+                background: #FFFFFF47;
+            }
+            Icon {
+                commands: Icons.down;
+                size: 12px;
+                weight: 2.5;
+                stroke: Theme.accent-fg;
+            }
+            more := TouchArea {
+                clicked => { where.show({ x: self.width - 180px, y: self.height + 4px }); }
+            }
+            Focus {
+                radius: Theme.radius;
+                activate => { more.clicked(); }
+            }
+            Tooltip {
+                Tip { text: @tr("Choose where to extract"); }
+            }
+        }
+    }
+}
+
+// Add, which drops its word when the window is too narrow for everything in the bar. It
+// is the last thing to give way: after the search field and the path.
+component AddButton inherits Rectangle {
+    property <length> full: label.preferred-width + 42px;
+    property <bool> squeezed: root.width < root.full - 0.5px;
+    horizontal-stretch: 0;
+    min-width: Theme.control;
+    preferred-width: root.full;
+    max-width: root.full;
+    height: Theme.control;
+    accessible-role: button;
+    accessible-label: label.text;
+    accessible-enabled: Browse.editable;
+    accessible-description: Browse.editable ? "" : Browse.read-only-reason;
+    accessible-action-default => { Browse.add(); }
+    face := Rectangle {
+        x: parent.width - self.width;
+        width: root.squeezed ? Theme.control : root.full;
+        border-radius: Theme.radius;
+        opacity: Browse.editable ? 1 : 0.45;
+        background: !Browse.editable ? Theme.fill
+            : touch.pressed ? Theme.fill-press
+            : touch.has-hover ? Theme.fill-hover : Theme.fill;
+        animate background { duration: Theme.anim; }
+        Icon {
+            x: root.squeezed ? (parent.width - self.width) / 2 : 11px;
+            y: (parent.height - self.height) / 2;
+            commands: Icons.plus;
+            size: 14px;
+            weight: 2;
+            stroke: Theme.text;
+        }
+        label := Text {
+            x: 31px;
+            visible: !root.squeezed;
+            text: @tr("Add");
+            color: Theme.text;
+            font-size: 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+        touch := TouchArea {
+            enabled: Browse.editable;
+            clicked => { Browse.add(); }
+        }
+        Focus {
+            enabled: Browse.editable;
+            radius: parent.border-radius;
+            activate => { Browse.add(); }
+        }
+        if root.squeezed: Tooltip {
+            Tip { text: label.text; }
+        }
+    }
+}
+
+component Toolbar inherits Rectangle {
+    in property <length> list-room: 400px;
+    // The window buttons are over the right end of this bar (not on a Mac).
+    in property <bool> under-controls;
+    callback leave-search();
+    public function focus-search() { search.focus-field(); }
+    public function continue-search() { search.focus-end(); }
+    height: 52px;
+    background: Theme.surface;
+    animate background { duration: Theme.anim; }
+    MoveArea { }
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.border;
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: root.under-controls ? 138px : 12px;
+        spacing: 8px;
+        NavPair {
+            y: (parent.height - self.height) / 2;
+            can-back: Browse.can-back;
+            can-forward: Browse.can-forward;
+            back => { Browse.back(); }
+            forward => { Browse.forward(); }
+        }
+        // Hardly any stretch: in a narrow window the search field shrinks to its smallest
+        // before a step of the path folds away.
+        Crumbs {
+            horizontal-stretch: 0.02;
+        }
+        search := SearchField {
+            y: (parent.height - self.height) / 2;
+            list-room: root.list-room;
+            leave => { root.leave-search(); }
+        }
+        IconButton {
+            y: (parent.height - self.height) / 2;
+            icon: Icons.panel;
+            active: Browse.preview-open;
+            label: Browse.preview-open ? @tr("Hide the preview (F3)") : @tr("Show the preview (F3)");
+            clicked => {
+                Browse.preview-open = !Browse.preview-open;
+                Browse.preview-toggled(Browse.preview-open);
+            }
+        }
+        AddButton {
+            y: (parent.height - self.height) / 2;
+        }
+        ExtractButton {
+            y: (parent.height - self.height) / 2;
+            horizontal-stretch: 0;
+        }
+    }
+}
+
+// Where a search looks, said only while there is one.
+component ScopeBar inherits Rectangle {
+    height: 36px;
+    background: Theme.surface;
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 18px;
+        spacing: 10px;
+        Text {
+            text: @tr("Search in");
+            font-size: 12px;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+        Segmented {
+            y: (parent.height - self.height) / 2;
+            height: 24px;
+            horizontal-stretch: 0;
+            label: @tr("Search in");
+            options: [@tr("Whole archive"), Browse.crumbs[Browse.crumbs.length - 1].label];
+            current: Browse.search-all ? 0 : 1;
+            picked(i) => {
+                Browse.search-all = i == 0;
+                Browse.search-scope(i == 0);
+            }
+        }
+        Rectangle { horizontal-stretch: 1; }
+    }
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.border;
+    }
+}
+
+// The folders of this archive, and nothing else. Its top is where a Mac keeps the window
+// buttons; elsewhere the name is there.
+component Sidebar inherits Rectangle {
+    width: 232px;
+    background: Theme.surface2;
+    animate background { duration: Theme.anim; }
+    MoveArea {
+        y: 0;
+        height: 44px;
+    }
+    if Theme.mac && !App.system-buttons: Lights { }
+    if !Theme.mac: Brand {
+        x: 8px;
+        y: 8px;
+        clickable: true;
+        label: @tr("Close archive");
+        clicked => { App.close-archive(); }
+    }
+    Rectangle {
+        x: parent.width - 1px;
+        width: 1px;
+        background: Theme.border;
+    }
+    VerticalLayout {
+        padding-top: 44px;
+        padding-bottom: 8px;
+        padding-left: 8px;
+        padding-right: 9px;
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 2px;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            Label {
+                text: @tr("In this archive");
+                vertical-alignment: center;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            IconButton {
+                y: (parent.height - self.height) / 2;
+                width: 24px;
+                height: 24px;
+                border-radius: 5px;
+                icon: Icons.close;
+                icon-size: 11px;
+                weight: 2.2;
+                tint: Theme.muted;
+                label: @tr("Close archive");
+                clicked => { App.close-archive(); }
+            }
+        }
+        tree := ListView {
+            accessible-role: list;
+            accessible-label: @tr("Folders in this archive");
+            vertical-stretch: 1;
+            vertical-scrollbar-policy: always-off;
+            horizontal-scrollbar-policy: always-off;
+            for row[i] in Browse.tree: Rectangle {
+                height: 28px;
+                border-radius: 6px;
+                background: row.current ? Theme.selected : ttouch.has-hover ? Theme.fill : transparent;
+                clip: true;
+                accessible-role: list-item;
+                accessible-label: row.label;
+                accessible-expandable: row.expandable;
+                accessible-expanded: row.expanded;
+                accessible-action-default => { Browse.tree-clicked(i); }
+                ttouch := TouchArea {
+                    clicked => { Browse.tree-clicked(i); }
+                }
+                tfocus := FocusScope {
+                    focus-on-click: false;
+                    key-pressed(e) => {
+                        if e.text == Key.Return || e.text == " " { Browse.tree-clicked(i); return accept; }
+                        if row.expandable && ((e.text == Key.RightArrow && !row.expanded) || (e.text == Key.LeftArrow && row.expanded)) { Browse.tree-toggled(i); return accept; }
+                        reject
+                    }
+                }
+                if tfocus.has-focus: Rectangle {
+                    border-radius: 6px;
+                    border-width: 2px;
+                    border-color: Theme.focus-ring;
+                }
+                HorizontalLayout {
+                    padding-left: 6px + row.depth * 14px;
+                    padding-right: 8px;
+                    spacing: 6px;
+                    Rectangle {
+                        width: 16px;
+                        if row.expandable: Icon {
+                            commands: row.expanded ? Icons.down : Icons.forward;
+                            size: 12px;
+                            weight: 2.25;
+                            stroke: Theme.muted;
+                        }
+                        TouchArea {
+                            enabled: row.expandable;
+                            clicked => { Browse.tree-toggled(i); }
+                        }
+                    }
+                    Icon {
+                        y: (parent.height - self.height) / 2;
+                        commands: row.kind == 2 ? Icons.archive : Icons.folder;
+                        size: 16px;
+                        weight: 1.75;
+                        stroke: row.kind == 2 ? Theme.arc : Theme.dir;
+                    }
+                    Text {
+                        text: row.label;
+                        font-weight: row.current ? 500 : 400;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+        Rectangle { height: 6px; }
+        settings-btn := Rectangle {
+            height: 30px;
+            border-radius: 6px;
+            background: stouch.pressed ? Theme.fill-press : stouch.has-hover ? Theme.fill : transparent;
+            accessible-role: button;
+            accessible-label: Theme.mac ? @tr("Settings (⌘,)") : @tr("Settings (Ctrl+,)");
+            accessible-action-default => { App.open-settings(); }
+            animate background { duration: Theme.anim; }
+            stouch := TouchArea {
+                clicked => { App.open-settings(); }
+            }
+            Focus {
+                radius: 6px;
+                activate => { App.open-settings(); }
+            }
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 8px;
+                spacing: 8px;
+                Icon {
+                    y: (parent.height - self.height) / 2;
+                    commands: Icons.gear;
+                    size: 15px;
+                    weight: 1.75;
+                    stroke: Theme.muted;
+                }
+                Text {
+                    text: @tr("Settings");
+                    color: Theme.text2;
+                    font-weight: 500;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                Text {
+                    text: Theme.mac ? "⌘," : "Ctrl+,";
+                    font-size: 11px;
+                    color: Theme.hint;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        Rectangle { height: 2px; }
+        HorizontalLayout {
+            padding-left: 2px;
+            padding-right: 2px;
+            alignment: start;
+            CommunityLinks {
+                show-discord-label: true;
+                show-website-icon: true;
+            }
+        }
+    }
+    ScrollIndicator {
+        x: parent.width - self.width - 2px;
+        y: tree.absolute-position.y - root.absolute-position.y;
+        height: tree.height;
+        viewport-height: tree.content-height;
+        visible-height: tree.visible-height;
+        viewport-y <=> tree.content-y;
+    }
+}
+
+component HeaderCell inherits Rectangle {
+    in property <string> text;
+    // Which column sorting by this is; negative for a column that does not sort.
+    in property <int> column;
+    in property <bool> right;
+    height: 28px;
+    property <bool> sorts: column >= 0;
+    property <bool> active: sorts && Browse.sort-column == column;
+    accessible-role: button;
+    accessible-enabled: sorts;
+    accessible-label: sorts ? @tr("Sort by {}", root.text) : root.text;
+    accessible-action-default => { Browse.sort-by(root.column); }
+    if root.sorts: TouchArea {
+        clicked => { Browse.sort-by(root.column); }
+    }
+    if root.sorts: Focus {
+        radius: 5px;
+        activate => { Browse.sort-by(root.column); }
+    }
+    HorizontalLayout {
+        alignment: root.right ? end : start;
+        spacing: 3px;
+        Label {
+            text: root.text;
+            vertical-alignment: center;
+        }
+        if root.active: Icon {
+            y: (parent.height - self.height) / 2;
+            commands: Browse.sort-descending ? Icons.down : "M6 15l6-6 6 6";
+            size: 10px;
+            weight: 2.5;
+            stroke: Theme.muted;
+        }
+    }
+}
+
+// One row of the table. Selected in the list that has the keyboard it wears the accent;
+// selected elsewhere, grey.
+component EntryRowView inherits Rectangle {
+    in property <EntryRow> entry;
+    in property <bool> focused;
+    // The list is narrow: the name keeps its room, the other columns give some up.
+    in property <bool> narrow;
+    in property <bool> touch-hover;
+    // The rows above and below are selected too: the three read as one block.
+    in property <bool> join-up;
+    in property <bool> join-down;
+    property <bool> lit: entry.selected && focused;
+    property <color> fg: lit ? Theme.accent-fg : Theme.text;
+    property <color> fg2: lit ? Theme.accent-fg : Theme.muted;
+    height: Theme.row-h;
+    border-top-left-radius: entry.selected && join-up ? 0 : Theme.row-radius;
+    border-top-right-radius: entry.selected && join-up ? 0 : Theme.row-radius;
+    border-bottom-left-radius: entry.selected && join-down ? 0 : Theme.row-radius;
+    border-bottom-right-radius: entry.selected && join-down ? 0 : Theme.row-radius;
+    background: lit ? Theme.accent-color : entry.selected ? Theme.selected : touch-hover ? Theme.fill : transparent;
+    border-width: entry.current && focused && !entry.selected ? 1px : 0;
+    border-color: Theme.focus-ring;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: root.narrow ? 10px : 14px;
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            spacing: 8px;
+            Icon {
+                y: (parent.height - self.height) / 2;
+                commands: root.entry.kind == 2 ? Icons.archive : root.entry.kind == 0 ? Icons.folder : Icons.file;
+                size: 16px;
+                weight: 1.75;
+                stroke: root.lit ? root.fg : root.entry.kind == 2 ? Theme.arc : root.entry.kind == 0 ? Theme.dir : Theme.muted;
+            }
+            Text {
+                text: root.entry.name;
+                font-size: Theme.row-font;
+                color: root.fg;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if root.entry.encrypted: Icon {
+                y: (parent.height - self.height) / 2;
+                commands: Icons.lock;
+                size: 12px;
+                weight: 2;
+                stroke: root.lit ? root.fg : Theme.faint;
+            }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        Text {
+            width: root.narrow ? 68px : 76px;
+            text: root.entry.size;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            color: root.fg2;
+        }
+        if Theme.compact && !root.narrow: Text {
+            width: 76px;
+            text: root.entry.packed;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            color: root.fg2;
+        }
+        if Theme.compact && !root.narrow: Text {
+            width: 96px;
+            text: root.entry.ratio-text;
+            vertical-alignment: center;
+            color: root.fg2;
+            overflow: elide;
+        }
+        if !Theme.compact && !root.narrow: Text {
+            width: 168px;
+            text: root.entry.meta;
+            vertical-alignment: center;
+            color: root.fg2;
+            overflow: elide;
+        }
+        Text {
+            width: root.narrow ? 78px : 104px;
+            text: root.entry.date;
+            vertical-alignment: center;
+            color: root.fg2;
+            overflow: elide;
+        }
+    }
+}
+
+component EntryList inherits Rectangle {
+    out property <bool> list-focused: keys.has-focus;
+    callback type-to-filter(string);
+    callback search-requested();
+    public function focus-list() { keys.focus(); }
+    background: Theme.surface;
+    animate background { duration: Theme.anim; }
+    property <length> pitch: Theme.row-h;
+    // The list is narrow (under 400px at the smallest window).
+    in property <bool> narrow;
+
+    property <int> cursor: Browse.current;
+    changed cursor => { root.reveal(); }
+    function reveal() {
+        if Browse.current < 0 {
+            return;
+        }
+        let top = Browse.current * root.pitch;
+        if top < -list.content-y {
+            list.content-y = -top;
+        } else if top + root.pitch > -list.content-y + list.visible-height {
+            list.content-y = -(top + root.pitch - list.visible-height);
+        }
+    }
+
+    VerticalLayout {
+        // Column headers.
+        Rectangle {
+            height: 28px;
+            HorizontalLayout {
+                padding-left: 18px;
+                padding-right: 18px;
+                spacing: root.narrow ? 10px : 14px;
+                HeaderCell { text: @tr("Name"); column: 0; horizontal-stretch: 1; }
+                HeaderCell { text: @tr("Size"); column: 1; width: root.narrow ? 68px : 76px; right: true; }
+                if Theme.compact && !root.narrow: HeaderCell { text: @tr("Packed"); column: 2; width: 76px; right: true; }
+                if Theme.compact && !root.narrow: HeaderCell { text: @tr("Ratio"); column: 3; width: 96px; }
+                if !Theme.compact && !root.narrow: HeaderCell { text: @tr("Kind"); column: -1; width: 168px; }
+                HeaderCell { text: @tr("Modified"); column: 4; width: root.narrow ? 78px : 104px; }
+            }
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: Theme.border;
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            keys := FocusScope {
+                key-pressed(e) => {
+                    if e.text == Key.DownArrow { Browse.move-cursor(1, e.modifiers.shift); return accept; }
+                    if e.text == Key.UpArrow { Browse.move-cursor(-1, e.modifiers.shift); return accept; }
+                    if e.text == Key.PageDown { Browse.move-cursor(Math.max(1, floor(list.visible-height / root.pitch) - 1), e.modifiers.shift); return accept; }
+                    if e.text == Key.PageUp { Browse.move-cursor(-Math.max(1, floor(list.visible-height / root.pitch) - 1), e.modifiers.shift); return accept; }
+                    if e.text == Key.Home { Browse.move-cursor(-100000000, e.modifiers.shift); return accept; }
+                    if e.text == Key.End { Browse.move-cursor(100000000, e.modifiers.shift); return accept; }
+                    if e.text == Key.Return { Browse.row-activated(Browse.current); return accept; }
+                    if !e.modifiers.alt && !e.modifiers.control && !e.modifiers.meta && e.text == Key.LeftArrow { Browse.nav-left(); return accept; }
+                    if !e.modifiers.alt && !e.modifiers.control && !e.modifiers.meta && e.text == Key.RightArrow { Browse.nav-right(); return accept; }
+                    if e.text == Key.Backspace || (e.modifiers.alt && e.text == Key.UpArrow) { Browse.up(); return accept; }
+                    if e.text == Key.Delete { Browse.delete-selected(); return accept; }
+                    if e.text == Key.F2 { Browse.rename-current(); return accept; }
+                    if e.text == " " { Browse.row-pressed(Browse.current, true, false); return accept; }
+                    if (e.modifiers.control || e.modifiers.meta) && (e.text == "a" || e.text == "A") { Browse.select-all(); return accept; }
+                    if (e.modifiers.control || e.modifiers.meta) && (e.text == "c" || e.text == "C") { Browse.copy-selected(); return accept; }
+                    if e.text == Key.Escape && Browse.query != "" { Browse.query = ""; Browse.query-edited(""); return accept; }
+                    if e.text == "/" { root.search-requested(); return accept; }
+                    if e.text == Key.Menu || (e.modifiers.shift && e.text == Key.F10) { menu.show({x: 40px, y: 40px + Browse.current * root.pitch + list.content-y}); return accept; }
+                    if (e.modifiers.control || e.modifiers.meta) && e.modifiers.shift && (e.text == "h" || e.text == "H") { Browse.checksums(); return accept; }
+                    // Typing a printable character starts filtering.
+                    if !e.modifiers.control && !e.modifiers.meta && !e.modifiers.alt && e.text.character-count == 1 && e.text >= " " && e.text < "\u{F700}" && e.text != "\u{7f}" {
+                        root.type-to-filter(e.text);
+                        return accept;
+                    }
+                    reject
+                }
+            }
+            // A click on the empty part of the list gives it the keyboard.
+            TouchArea {
+                clicked => { keys.focus(); }
+            }
+            menu := ContextMenuArea {
+                Menu {
+                    MenuItem {
+                        title: Browse.inspector.open-label != "" ? Browse.inspector.open-label : @tr("Open");
+                        enabled: Browse.inspector.open-label != "";
+                        activated => { Browse.open-current(); }
+                    }
+                    MenuItem {
+                        title: @tr("Extract here");
+                        activated => { Browse.extract(); }
+                    }
+                    MenuItem {
+                        title: @tr("Extract to…");
+                        activated => { Browse.extract-to(); }
+                    }
+                    MenuItem {
+                        title: @tr("Copy to clipboard");
+                        activated => { Browse.copy-selected(); }
+                    }
+                    MenuItem {
+                        title: @tr("Checksums…");
+                        enabled: Browse.current >= 0;
+                        activated => { Browse.checksums(); }
+                    }
+                    MenuSeparator { }
+                    MenuItem {
+                        title: @tr("Send archive with Zynk…");
+                        activated => { Browse.send-with-zynk(); }
+                    }
+                    MenuItem {
+                        title: @tr("Share link with Zynk…");
+                        activated => { Browse.share-with-zynk(); }
+                    }
+                    MenuSeparator { }
+                    MenuItem {
+                        title: @tr("Rename…");
+                        enabled: Browse.editable && Browse.current >= 0;
+                        activated => { Browse.rename-current(); }
+                    }
+                    MenuItem {
+                        title: @tr("Delete");
+                        enabled: Browse.editable && Browse.current >= 0;
+                        activated => { Browse.delete-selected(); }
+                    }
+                    MenuSeparator { }
+                    MenuItem {
+                        title: @tr("Test archive");
+                        activated => { Browse.test(); }
+                    }
+                    MenuItem {
+                        title: @tr("Verify with recovery data");
+                        enabled: Browse.has-recovery;
+                        activated => { Browse.verify-recovery(); }
+                    }
+                    MenuItem {
+                        title: @tr("Edit archive comment…");
+                        enabled: Browse.comment-editable;
+                        activated => { Browse.edit-comment(); }
+                    }
+                    MenuItem {
+                        title: @tr("Select all");
+                        activated => { Browse.select-all(); }
+                    }
+                }
+                list := ListView {
+                    accessible-role: table;
+                    accessible-label: @tr("Files");
+                    x: 8px;
+                    y: 6px;
+                    width: parent.width - 16px;
+                    height: parent.height - 6px;
+                    // Nothing but the rows: the selection is the only fill.
+                    vertical-scrollbar-policy: always-off;
+                    horizontal-scrollbar-policy: always-off;
+                    for row[i] in Browse.rows: Rectangle {
+                        height: root.pitch;
+                        EntryRowView {
+                            y: 0;
+                            entry: row;
+                            join-up: i > 0 && Browse.rows[i - 1].selected;
+                            join-down: Browse.rows[i + 1].selected;
+                            narrow: root.narrow;
+                            focused: keys.has-focus;
+                            touch-hover: touch.has-hover;
+                            accessible-role: list-item;
+                            accessible-label: row.name;
+                            accessible-description: row.meta + (row.size == "" ? "" : ", " + row.size) + (row.date == "" ? "" : ", " + row.date);
+                            accessible-item-selected: row.selected;
+                            accessible-item-selectable: true;
+                            accessible-item-index: i;
+                        }
+                        touch := TouchArea {
+                            pointer-event(e) => {
+                                if e.kind == PointerEventKind.down {
+                                    keys.focus();
+                                    if e.button == PointerEventButton.left || !row.selected {
+                                        Browse.row-pressed(i, e.modifiers.control || e.modifiers.meta, e.modifiers.shift);
+                                    }
+                                    // The row takes the press, so the menu area around the
+                                    // list never hears of it: open the menu from here.
+                                    if e.button == PointerEventButton.right {
+                                        menu.show({
+                                            x: self.absolute-position.x - menu.absolute-position.x + self.mouse-x,
+                                            y: self.absolute-position.y - menu.absolute-position.y + self.mouse-y,
+                                        });
+                                    }
+                                }
+                            }
+                            double-clicked => { Browse.row-activated(i); }
+                        }
+                    }
+                }
+            }
+            if Browse.rows.length == 0: VerticalLayout {
+                alignment: center;
+                spacing: 12px;
+                padding: 24px;
+                Text {
+                    text: Browse.empty-text;
+                    color: Theme.muted;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+                // A filter only looks in this folder: the rest of the archive is one click away.
+                if Browse.query != "" && !Browse.search-all: HorizontalLayout {
+                    alignment: center;
+                    Button {
+                        text: @tr("Search the whole archive");
+                        clicked => {
+                            Browse.search-all = true;
+                            Browse.search-scope(true);
+                        }
+                    }
+                }
+            }
+            ScrollIndicator {
+                x: parent.width - self.width - 2px;
+                y: 6px;
+                height: parent.height - 12px;
+                viewport-height: list.content-height;
+                visible-height: list.visible-height;
+                viewport-y <=> list.content-y;
+            }
+        }
+    }
+}
+
+// Whether what was read matches what was stored: one line, coloured only when it is
+// known to be good or bad.
+component CheckLine inherits HorizontalLayout {
+    in property <int> check;
+    in property <string> text;
+    property <color> fg: check == 2 ? Theme.ok : check == 3 ? Theme.bad : Theme.muted;
+    spacing: 6px;
+    Icon {
+        y: 2px;
+        commands: root.check == 2 ? Icons.shield : root.check == 3 ? Icons.shield-x : root.check == 4 ? Icons.lock : Icons.shield-q;
+        size: 14px;
+        stroke: root.fg;
+    }
+    Text {
+        text: root.text;
+        color: root.fg;
+        font-weight: 500;
+        wrap: word-wrap;
+        horizontal-stretch: 1;
+    }
+}
+
+// A line of preview text in coloured spans (see `preview.rs` for the tones).
+component PreviewText inherits HorizontalLayout {
+    in property <PreviewLine> line;
+    in property <length> font-size: 11px;
+    height: root.font-size * 1.6;
+    alignment: start;
+    for span in root.line.spans: Text {
+        text: span.text;
+        font-family: Theme.mono-font;
+        font-size: root.font-size;
+        color: span.tone == 1 ? Theme.key : span.tone == 2 ? Theme.str : span.tone == 3 ? Theme.hint : Theme.text2;
+        vertical-alignment: center;
+    }
+}
+
+// The inspector's few lines of an entry's start: text, or a hex dump.
+component PreviewBox inherits Rectangle {
+    height: 164px;
+    border-radius: 10px;
+    background: Theme.surface2;
+    clip: true;
+    VerticalLayout {
+        padding: 10px;
+        padding-left: 12px;
+        alignment: start;
+        for line in Browse.inspector.preview: PreviewText { line: line; height: 17.6px; }
+    }
+    if Browse.inspector.preview-note != "": Text {
+        text: Browse.inspector.preview-note;
+        color: Theme.muted;
+        font-size: 12px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        wrap: word-wrap;
+        width: parent.width - 32px;
+    }
+}
+
+// What is selected, or the folder you are in: information only. What can be done with
+// it is in the bar and in the list's menu.
+component InspectorPane inherits Rectangle {
+    // Under the preview the preview shows the name, so the header is left out.
+    in property <bool> under-preview;
+    // How tall the details are, for sizing the pane under the preview.
+    out property <length> content-height: inner.preferred-height;
+    background: Theme.surface;
+    accessible-role: complementary;
+    accessible-label: @tr("Details");
+    animate background { duration: Theme.anim; }
+    Rectangle {
+        x: 0;
+        width: 1px;
+        background: Theme.border;
+    }
+    details := Flickable {
+        content-height: max(self.height, inner.preferred-height);
+        inner := VerticalLayout {
+            width: parent.width;
+            height: parent.content-height;
+            visible: Browse.inspector.visible;
+            padding: 16px;
+            padding-top: root.under-preview ? 12px : 16px;
+            spacing: 14px;
+            // The small preview of text; the preview pane (F3) replaces it. A hex dump goes to
+            // the bottom instead, collapsed.
+            if !Browse.inspector.multi && !Browse.preview-open && !Browse.inspector.preview-hex && (Browse.inspector.preview.length > 0 || Browse.inspector.preview-note != ""): PreviewBox { }
+            if !root.under-preview: VerticalLayout {
+                spacing: 2px;
+                Text {
+                    text: Browse.inspector.name;
+                    font-size: 15px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                    accessible-role: text;
+                }
+                Text {
+                    text: Browse.inspector.kind-line;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+            }
+            if Browse.inspector.check != 0: CheckLine {
+                check: Browse.inspector.check;
+                text: Browse.inspector.check-text;
+            }
+            if Browse.inspector.details.length > 0: Rectangle {
+                height: 1px;
+                background: Theme.border;
+            }
+            VerticalLayout {
+                spacing: 7px;
+                for d in Browse.inspector.details: HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        width: 88px;
+                        text: d.label;
+                        color: Theme.muted;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: d.value;
+                        color: Theme.text;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+            // Said in a sentence, which fits in every language where a label and a value did
+            // not.
+            if Browse.inspector.mac-hidden > 0: Text {
+                text: @tr("{n} Mac metadata file hidden" | "{n} Mac metadata files hidden" % Browse.inspector.mac-hidden);
+                color: Theme.muted;
+                wrap: word-wrap;
+                accessible-role: text;
+            }
+            // The entry's comment, or the archive's at its root.
+            if Browse.comment != "" || Browse.comment-editable: VerticalLayout {
+                spacing: 6px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        width: 88px;
+                        text: @tr("Comment");
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+                    if Browse.comment-editable: LinkButton {
+                        text: Browse.comment == "" ? @tr("Add…") : @tr("Edit…");
+                        clicked => { Browse.edit-comment(); }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+                if Browse.comment != "": Rectangle {
+                    border-radius: 8px;
+                    background: Theme.surface2;
+                    max-height: 120px;
+                    clip: true;
+                    HorizontalLayout {
+                        padding: 8px;
+                        Text {
+                            text: Browse.comment;
+                            font-size: 12px;
+                            color: Theme.text2;
+                            wrap: word-wrap;
+                            accessible-role: text;
+                        }
+                    }
+                }
+            }
+            if !Browse.inspector.multi && !Browse.preview-open && Browse.inspector.preview-hex: VerticalLayout {
+                spacing: 6px;
+                HorizontalLayout {
+                    alignment: start;
+                    Rectangle {
+                        accessible-role: button;
+                        accessible-label: @tr("First bytes (hex)");
+                        accessible-expandable: true;
+                        accessible-expanded: Browse.hex-open;
+                        accessible-action-default => { Browse.hex-open = !Browse.hex-open; }
+                        TouchArea {
+                            clicked => { Browse.hex-open = !Browse.hex-open; }
+                        }
+                        HorizontalLayout {
+                            spacing: 4px;
+                            Icon {
+                                y: (parent.height - self.height) / 2;
+                                commands: Browse.hex-open ? Icons.down : Icons.forward;
+                                size: 12px;
+                                weight: 2.5;
+                                stroke: Theme.accent-text;
+                            }
+                            Text {
+                                text: @tr("First bytes (hex)");
+                                font-weight: 500;
+                                color: Theme.accent-text;
+                            }
+                        }
+                    }
+                }
+                if Browse.hex-open: PreviewBox { }
+            }
+            Rectangle { vertical-stretch: 1; }
+            if !root.under-preview: VerticalLayout {
+                spacing: 8px;
+                Rectangle {
+                    height: 1px;
+                    background: Theme.border;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    Image {
+                        y: (parent.height - self.height) / 2;
+                        source: @image-url("icons/apps/zynk.png");
+                        width: 18px;
+                        height: 18px;
+                        accessible-role: none;
+                    }
+                    Text {
+                        text: @tr("Send archive with Zynk");
+                        font-size: 12px;
+                        font-weight: 500;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    Button {
+                        horizontal-stretch: 1;
+                        text: @tr("Send…");
+                        icon: Icons.send;
+                        clicked => { Browse.send-with-zynk(); }
+                    }
+                    Button {
+                        horizontal-stretch: 1;
+                        text: @tr("Share link…");
+                        icon: Icons.link;
+                        clicked => { Browse.share-with-zynk(); }
+                    }
+                }
+            }
+        }
+    }
+    ScrollIndicator {
+        x: parent.width - self.width - 2px;
+        y: 4px;
+        height: details.height - 8px;
+        viewport-height: details.content-height;
+        visible-height: details.height;
+        viewport-y <=> details.content-y;
+    }
+}
+
+// The preview pane (F3): an image, text, a hex dump or a nested archive's summary of the
+// selected entry, decoded on a worker thread.
+component PreviewPane inherits Rectangle {
+    background: Theme.surface;
+    accessible-role: complementary;
+    accessible-label: @tr("Preview");
+    Rectangle {
+        x: 0;
+        width: 1px;
+        background: Theme.border;
+    }
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.border;
+    }
+    VerticalLayout {
+        padding: 16px;
+        padding-top: 12px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 8px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Text {
+                    text: Browse.preview.title != "" ? Browse.preview.title : @tr("Preview");
+                    font-size: 15px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    overflow: elide;
+                }
+                if Browse.preview.subtitle != "": Text {
+                    text: Browse.preview.subtitle;
+                    color: Theme.muted;
+                    overflow: elide;
+                }
+            }
+            IconButton {
+                y: 0;
+                icon: Icons.close;
+                icon-size: 12px;
+                weight: 2;
+                tint: Theme.muted;
+                label: @tr("Hide the preview (F3)");
+                clicked => {
+                    Browse.preview-open = false;
+                    Browse.preview-toggled(false);
+                }
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            border-radius: 10px;
+            background: Theme.surface2;
+            clip: true;
+            if Browse.preview.kind == 1: Image {
+                x: 8px;
+                y: 8px;
+                width: parent.width - 16px;
+                height: parent.height - 16px;
+                source: Browse.preview.image;
+                image-fit: contain;
+                accessible-role: image;
+                accessible-label: Browse.preview.title;
+            }
+            if Browse.preview.kind == 2 || Browse.preview.kind == 3: ListView {
+                x: 10px;
+                y: 8px;
+                width: parent.width - 18px;
+                height: parent.height - 16px;
+                accessible-role: text;
+                accessible-label: Browse.preview.title;
+                for line in Browse.preview.lines: PreviewText { line: line; }
+            }
+            if Browse.preview.kind == 4: VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                alignment: start;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Icon {
+                        y: (parent.height - self.height) / 2;
+                        commands: Icons.archive;
+                        size: 16px;
+                        weight: 1.75;
+                        stroke: Theme.arc;
+                    }
+                    Text {
+                        text: @tr("Archive inside this one");
+                        font-weight: 600;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                    }
+                }
+                for d in Browse.preview.details: HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        width: 96px;
+                        text: d.label;
+                        color: Theme.muted;
+                    }
+                    Text {
+                        text: d.value;
+                        color: Theme.text;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+            if Browse.preview.note != "" || Browse.preview.loading: Rectangle {
+                y: Browse.preview.kind == 0 || Browse.preview.kind == 5 || Browse.preview.loading ? 0 : parent.height - 30px;
+                height: Browse.preview.kind == 0 || Browse.preview.kind == 5 || Browse.preview.loading ? parent.height : 30px;
+                background: Browse.preview.kind == 0 || Browse.preview.kind == 5 || Browse.preview.loading ? transparent : Theme.surface2;
+                Text {
+                    width: parent.width - 32px;
+                    text: Browse.preview.loading ? @tr("Loading preview…") : Browse.preview.note;
+                    color: Theme.muted;
+                    font-size: 12px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}
+
+// "report.docx changed" after editing a file opened from the archive: write it back, or not.
+component ChangedBar inherits Rectangle {
+    height: 40px;
+    background: Theme.accent-soft;
+    accessible-role: groupbox;
+    accessible-label: @tr("{} changed", Browse.changed-file);
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 8px;
+        spacing: 8px;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            commands: Icons.pencil;
+            size: 14px;
+            stroke: Theme.accent-text;
+        }
+        Text {
+            text: @tr("{} changed", Browse.changed-file);
+            font-weight: 500;
+            color: Theme.accent-text;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        Button {
+            y: (parent.height - self.height) / 2;
+            kind: 0;
+            text: @tr("Update archive");
+            // The file may come from another archive than the one shown; a read-only
+            // archive refuses the update with its reason.
+            enabled: !Browse.job.active;
+            clicked => { Browse.update-changed(); }
+        }
+        Button {
+            y: (parent.height - self.height) / 2;
+            text: @tr("Discard");
+            clicked => { Browse.discard-changed(); }
+        }
+    }
+}
+
+component StatusText inherits Text {
+    font-size: 12px;
+    color: Theme.muted;
+    vertical-alignment: center;
+}
+
+// One line under the list: what is here, what was just done, what is being done.
+component StatusBar inherits Rectangle {
+    // A narrow window has no room for the notes beside a running job.
+    property <bool> crowded: Browse.job.active && root.width < 1040px;
+    height: 28px;
+    background: Theme.surface;
+    accessible-role: content-info;
+    accessible-label: @tr("Status");
+    animate background { duration: Theme.anim; }
+    Rectangle {
+        y: 0;
+        height: 1px;
+        background: Theme.border;
+    }
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 14px;
+        spacing: 14px;
+        StatusText { text: Browse.counts; }
+        if Browse.unsafe-count > 0 && !root.crowded: HorizontalLayout {
+            horizontal-stretch: 0;
+            spacing: 5px;
+            Icon {
+                y: (parent.height - self.height) / 2;
+                commands: Icons.shield;
+                size: 13px;
+                stroke: Theme.ok;
+            }
+            StatusText {
+                text: @tr("{n} unsafe path will be skipped" | "{n} unsafe paths will be skipped" % Browse.unsafe-count);
+                color: Theme.ok;
+                accessible-description: Browse.unsafe-tooltip;
+            }
+        }
+        if Browse.charset != "": LinkButton {
+            y: (parent.height - self.height) / 2;
+            font-size: 12px;
+            text: @tr("Names: {}", Browse.charset);
+            accessible-label: @tr("Name encoding: {}. Change…", Browse.charset);
+            clicked => { Browse.pick-charset(); }
+        }
+        if !Browse.editable && Browse.read-only-reason != "" && !root.crowded && (Browse.job.active || App.message == ""): HorizontalLayout {
+            horizontal-stretch: 0;
+            spacing: 5px;
+            Icon {
+                y: (parent.height - self.height) / 2;
+                commands: Icons.lock;
+                size: 12px;
+                stroke: Theme.muted;
+            }
+            StatusText {
+                text: @tr("Read-only: {}", Browse.read-only-reason);
+                overflow: elide;
+            }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        if !Browse.job.active && App.message != "": StatusText {
+            text: App.message;
+            color: App.message-is-error ? Theme.bad : Theme.text2;
+            overflow: elide;
+            accessible-role: text;
+        }
+        if !Browse.job.active && App.message-action != "": LinkButton {
+            y: (parent.height - self.height) / 2;
+            font-size: 12px;
+            text: App.message-action;
+            clicked => { App.message-action-clicked(); }
+        }
+        if !Browse.job.active && App.message == "": LinkButton {
+            y: (parent.height - self.height) / 2;
+            font-size: 12px;
+            text: @tr("Test archive");
+            clicked => { Browse.test(); }
+        }
+        if Browse.job.active: HorizontalLayout {
+            spacing: 8px;
+            horizontal-stretch: 1;
+            JobMeter {
+                horizontal-stretch: 1;
+                max-width: 560px;
+                compact: true;
+                // Room for the counts and notes on the left at the minimum window width.
+                tight: root.width < 860px;
+                job: Browse.job;
+            }
+            IconButton {
+                y: (parent.height - self.height) / 2;
+                width: 20px;
+                height: 20px;
+                border-radius: 10px;
+                icon: Icons.close;
+                icon-size: 10px;
+                weight: 2.5;
+                tint: Theme.muted;
+                label: @tr("Cancel");
+                clicked => { Browse.cancel-job(); }
+            }
+        }
+    }
+}
+
+export component BrowseView inherits Rectangle {
+    public function focus-search() { toolbar.focus-search(); }
+    public function focus-list() { entries.focus-list(); }
+    callback type-to-filter(string);
+    background: Theme.surface;
+    property <length> bar-height: Browse.changed-file != "" ? 40px : 0px;
+    // The side column (the details, with the preview above them when open): its width is
+    // dragged at the splitter, and the list always keeps `list-min`. Tightens at narrow
+    // logical widths (e.g. high zoom levels) so nothing clips.
+    property <length> sidebar-width: root.width < 820px ? 184px : 232px;
+    property <length> list-min: root.width < 820px ? 260px : 380px;
+    in-out property <length> side-width: 280px;
+    property <length> side-min: root.width < 820px ? 190px : 240px;
+    property <length> side: clamp(root.side-width, root.side-min, max(root.side-min, root.width - root.sidebar-width - root.list-min - 6px));
+    // Several archives in this window: their tabs are a row above the bar.
+    property <bool> tabbed: App.tabs-enabled && App.tabs.length > 1;
+    property <length> tabs-height: root.tabbed ? 36px : 0px;
+    // A search says where it looks, in a row under the bar.
+    property <bool> searching: Browse.query != "" && Browse.commands.length == 0;
+    property <length> top: root.tabs-height + toolbar.height + (root.searching ? 36px : 0px);
+    property <length> column: root.width - root.sidebar-width;
+    // First, so that Tab goes through it before the rest; drawn on top (`z`), so that
+    // its command list covers the list.
+    toolbar := Toolbar {
+        x: root.sidebar-width;
+        y: root.tabs-height;
+        width: root.column;
+        z: 1;
+        under-controls: !Theme.mac && !root.tabbed;
+        list-room: root.height - self.height - root.tabs-height - 24px;
+        leave-search => { entries.focus-list(); }
+    }
+    Sidebar {
+        x: 0;
+        width: root.sidebar-width;
+        height: parent.height;
+    }
+    if root.tabbed: TabStrip {
+        x: root.sidebar-width;
+        y: 0;
+        width: root.column - (Theme.mac ? 0px : 136px);
+    }
+    if !Theme.mac: WindowControls {
+        x: root.sidebar-width;
+        y: 0;
+        width: root.column;
+        height: 32px;
+        z: 2;
+    }
+    if root.searching: ScopeBar {
+        x: root.sidebar-width;
+        y: root.tabs-height + toolbar.height;
+        width: root.column;
+    }
+    HorizontalLayout {
+        x: root.sidebar-width;
+        y: root.top;
+        width: root.column;
+        height: parent.height - root.top - status.height - root.bar-height;
+        entries := EntryList {
+            horizontal-stretch: 1;
+            min-width: root.list-min;
+            narrow: root.column - root.side - 6px < 520px;
+            type-to-filter(t) => {
+                Browse.query += t;
+                Browse.query-edited(Browse.query);
+                toolbar.continue-search();
+            }
+            search-requested => { toolbar.focus-search(); }
+        }
+        // Splitter: drag to resize the side column; Left/Right arrows when focused.
+        Rectangle {
+            width: 6px;
+            background: split-touch.pressed || split-focus.has-focus ? Theme.fill-hover : split-touch.has-hover ? Theme.fill : transparent;
+            accessible-role: slider;
+            accessible-label: @tr("Width of the details column");
+            accessible-value: round(root.side / 1px);
+            split-touch := TouchArea {
+                mouse-cursor: col-resize;
+                property <length> start-x;
+                property <length> start-width;
+                pointer-event(e) => {
+                    if e.kind == PointerEventKind.down {
+                        self.start-x = self.absolute-position.x + self.mouse-x;
+                        self.start-width = root.side;
+                    }
+                }
+                moved => {
+                    if self.pressed {
+                        root.side-width = self.start-width - (self.absolute-position.x + self.mouse-x - self.start-x);
+                    }
+                }
+            }
+            split-focus := FocusScope {
+                focus-on-click: false;
+                key-pressed(e) => {
+                    if e.text == Key.LeftArrow { root.side-width = root.side + 24px; return accept; }
+                    if e.text == Key.RightArrow { root.side-width = root.side - 24px; return accept; }
+                    reject
+                }
+            }
+        }
+        if Browse.preview-open: VerticalLayout {
+            width: root.side;
+            PreviewPane { vertical-stretch: 1; min-height: 180px; }
+            // As tall as its details; the preview takes the rest.
+            InspectorPane {
+                under-preview: true;
+                height: min(self.content-height, root.height * 0.5);
+                clip: true;
+            }
+        }
+        if !Browse.preview-open: InspectorPane { width: root.side; }
+    }
+    if Browse.changed-file != "": ChangedBar {
+        x: root.sidebar-width;
+        y: parent.height - status.height - self.height;
+        width: root.column;
+    }
+    status := StatusBar {
+        x: root.sidebar-width;
+        y: parent.height - self.height;
+        width: root.column;
+    }
+    // Files held over the window: say what letting go will do.
+    if App.drop-hover: Rectangle {
+        z: 3;
+        background: Theme.surface.with-alpha(0.86);
+        Rectangle {
+            x: 8px;
+            y: 8px;
+            width: parent.width - 16px;
+            height: parent.height - 16px;
+            border-radius: 10px;
+            border-width: 2px;
+            border-color: Theme.focus-ring;
+            background: Theme.accent-soft;
+            VerticalLayout {
+                alignment: center;
+                spacing: 8px;
+                HorizontalLayout {
+                    alignment: center;
+                    Icon {
+                        commands: Icons.plus;
+                        size: 28px;
+                        weight: 1.75;
+                        stroke: Theme.accent-text;
+                    }
+                }
+                Text {
+                    text: Browse.editable ? @tr("Drop files to add them to this archive, or an archive to open it") : @tr("Drop an archive to open it, or files to compress");
+                    font-size: 15px;
+                    font-weight: 600;
+                    color: Theme.accent-text;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}

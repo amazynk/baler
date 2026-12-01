@@ -1,0 +1,20 @@
+[package]
+name = "baler-format-sevenz"
+description = "7z container support for baler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+baler-codec-xz.workspace = true
+baler-core.workspace = true
+lzma-rust2.workspace = true
+sevenz-rust2.workspace = true
+
+[dev-dependencies]
+crc32fast.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true
