@@ -71,7 +71,7 @@ jobs:
       - uses: ./.github/actions/setup-rust
         with:
           cache-key: release-${{ matrix.arch }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: icons
           path: packaging/build/icons
@@ -119,7 +119,7 @@ jobs:
       - uses: ./.github/actions/setup-rust
         with:
           cache-key: release-windows
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: icons
           path: packaging/build/icons
@@ -203,7 +203,7 @@ jobs:
         with:
           targets: aarch64-apple-darwin x86_64-apple-darwin
           cache-key: release-macos
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: icons
           path: packaging/build/icons
@@ -299,12 +299,12 @@ jobs:
       HAVE_GPG: ${{ secrets.GPG_PRIVATE_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           pattern: "{linux,windows,macos}-*"
           merge-multiple: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           path: dist
