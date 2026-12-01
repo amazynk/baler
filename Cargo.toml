@@ -64,7 +64,7 @@ anyhow = "1.0.104"
 compcol = { path = "vendor/compcol", version = "0.6.11", default-features = false, features = ["std"] }
 # Pure Rust; without `ffi-api` the only unsafe code is alloc-no-stdlib's calloc wrapper,
 # reachable only through an `unsafe fn` nobody calls.
-brotli = { version = "8.0.4", default-features = false, features = ["std"] }
+brotli = { version = "9.1.3", default-features = false, features = ["std"] }
 bzip2 = "0.6.1"
 clap = { version = "4.6.7", features = ["derive", "env"] }
 crc32fast = "1.5.4"
