@@ -49,7 +49,7 @@ jobs:
       - name: Install resvg (pure-Rust SVG renderer; runner's stable Rust, outside the repo)
         run: cd "$RUNNER_TEMP" && cargo install --locked resvg
       - run: python3 packaging/icons/build-icons.py --out packaging/build/icons
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: icons
           path: packaging/build/icons
@@ -102,7 +102,7 @@ jobs:
         run: |
           packaging/appimage/build-appimage.sh --bin-dir target/release --version "$VERSION" \
             --arch ${{ matrix.arch }} --icons packaging/build/icons --out dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-${{ matrix.arch }}
           path: dist/*
@@ -185,7 +185,7 @@ jobs:
           file-digest: SHA256
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-x86_64
           path: dist/*
@@ -263,7 +263,7 @@ jobs:
           # not want the app bundle.
           tar -C packaging/build/macos/Baler.app/Contents/MacOS -czf \
             "dist/baler-$VERSION-macos-universal-cli.tar.gz" baler baler-sfx-aarch64-macos baler-sfx-x86_64-macos
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: macos-universal
           path: dist/*
@@ -335,7 +335,7 @@ jobs:
           echo "$GPG_PRIVATE_KEY" | gpg --batch --import
           gpg --batch --yes --pinentry-mode loopback --passphrase "$GPG_PASSPHRASE" \
             --armor --detach-sign --output dist/SHA256SUMS.asc dist/SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release
           path: dist/*
