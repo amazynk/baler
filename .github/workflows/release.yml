@@ -32,7 +32,7 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: v
         name: Version from Cargo.toml (must match the tag)
         run: |
@@ -45,7 +45,7 @@ jobs:
   icons:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install resvg (pure-Rust SVG renderer; runner's stable Rust, outside the repo)
         run: cd "$RUNNER_TEMP" && cargo install --locked resvg
       - run: python3 packaging/icons/build-icons.py --out packaging/build/icons
@@ -67,7 +67,7 @@ jobs:
     env:
       VERSION: ${{ needs.meta.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rust
         with:
           cache-key: release-${{ matrix.arch }}
@@ -115,7 +115,7 @@ jobs:
       HAVE_PFX: ${{ secrets.WINDOWS_CERT_PFX_BASE64 != '' }}
       HAVE_AZURE: ${{ secrets.AZURE_CLIENT_ID != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rust
         with:
           cache-key: release-windows
@@ -198,7 +198,7 @@ jobs:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
       HAVE_CERT: ${{ secrets.APPLE_CERT_P12_BASE64 != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rust
         with:
           targets: aarch64-apple-darwin x86_64-apple-darwin
@@ -277,7 +277,7 @@ jobs:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-24.08
       options: --privileged
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Vendor crates, pin toolchain
         run: |
           python3 -m pip install --user aiohttp tomlkit
@@ -298,7 +298,7 @@ jobs:
       VERSION: ${{ needs.meta.outputs.version }}
       HAVE_GPG: ${{ secrets.GPG_PRIVATE_KEY != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with:
           path: dist
