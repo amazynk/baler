@@ -4,8 +4,6 @@
 
 Every Baler workspace crate forbids `unsafe` via the workspace lints (`unsafe_code = "forbid"`). The Slint-generated UI bindings crate (`crates/gui/bindings`) denies `unsafe` instead, since Slint's generated code opts out locally.
 
-No C or C++ code is compiled into Baler. CI enforces this with `python3 scripts/check-no-c.py --locked`, checking the dependency graph for C/C++ build scripts.
-
 ## How Baler is fast
 
 > [!NOTE]
