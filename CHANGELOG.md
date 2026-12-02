@@ -5,7 +5,7 @@ All notable changes to Baler are recorded here.
 ## [0.1.0] - 2026-12-01
 
 First public release of Baler — one binary for both the desktop app (`baler --gui`) and the
-command-line tool (`baler`), written in safe Rust with zero C/C++ code.
+command-line tool (`baler`), written in safe Rust.
 
 ### Archive engine & CLI
 

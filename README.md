@@ -50,11 +50,10 @@ repair archives without getting in your way. Step into archives inside archives 
 folders, preview images and text before unpacking a single byte, and put every core of your
 machine to work when packing or extracting.
 
-Every format reader and compression codec is written in safe Rust with zero C or C++ code. Safety
-checks are on by default — blocking path escapes, zip bombs and symlink tricks, while preserving
-macOS Gatekeeper and Windows SmartScreen download warnings. There is no account, no ads and no
-telemetry. See [amazynk.com/baler](https://amazynk.com/baler/) for downloads and the interactive
-format list.
+Every format reader and compression codec is written in safe Rust. Safety checks are on by
+default — blocking path escapes, zip bombs and symlink tricks, while preserving macOS Gatekeeper
+and Windows SmartScreen download warnings. There is no account, no ads and no telemetry.
+See [amazynk.com/baler](https://amazynk.com/baler/) for downloads and the interactive format list.
 
 ## Features
 
@@ -151,8 +150,8 @@ capability table in [docs/formats.md](docs/formats.md) or browse interactively a
   flags header discrepancies, hidden data and duplicate names with `baler t --strict`.
 - **Atomic writes:** archives and in-place edits write to a temporary file first and rename into
   place only once complete.
-- **Memory-safe and heavily fuzzed:** written in safe Rust with zero C/C++ code, cross-checked
-  against 7-Zip and libarchive, and fuzzed across hundreds of millions of corrupted inputs
+- **Memory-safe and heavily fuzzed:** written in safe Rust, cross-checked against 7-Zip and
+  libarchive, and fuzzed across hundreds of millions of corrupted inputs
   ([docs/testing.md](docs/testing.md)).
 
 ## Download

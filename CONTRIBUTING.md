@@ -9,7 +9,7 @@ expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Ground rules
 
-- **Safe Rust only, zero C/C++.** Every workspace crate forbids `unsafe_code` (the
+- **Safe Rust only.** Every workspace crate forbids `unsafe_code` (the
   Slint-generated UI bindings deny it instead, since Slint's generated code opts out locally).
   No C or C++ build scripts are allowed; `python3 scripts/check-no-c.py --locked` enforces
   this in CI.

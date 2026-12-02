@@ -1,6 +1,6 @@
 # Architecture and performance design
 
-## Safe Rust, zero C/C++
+## Safe Rust
 
 Every Baler workspace crate forbids `unsafe` via the workspace lints (`unsafe_code = "forbid"`). The Slint-generated UI bindings crate (`crates/gui/bindings`) denies `unsafe` instead, since Slint's generated code opts out locally.
 
