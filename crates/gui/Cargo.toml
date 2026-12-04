@@ -25,7 +25,7 @@ baler-gui-ui = { path = "bindings" }
 baler-core.workspace = true
 baler-engine.workspace = true
 slint.workspace = true
-dirs = "6.0.0"
+dirs = "7.0.0"
 jiff = "0.2"
 png = "0.18"
 rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal", "wayland"] }
