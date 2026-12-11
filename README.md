@@ -167,9 +167,9 @@ the `baler` command-line tool.
 | **Linux** | AppImage, `.deb`, `.rpm`, `.tar.gz`, Flatpak manifest | x86_64 and ARM64, glibc 2.35+, Wayland or X11 |
 
 > [!NOTE]
-> 0.1 builds are not code-signed yet, so macOS and Windows warn the first time you open them.
-> **macOS:** open once, then System Settings → Privacy & Security → **Open Anyway**.
-> **Windows:** on the SmartScreen prompt, choose **More info** → **Run anyway**.
+> The macOS disk image is signed and notarised. The Windows installer is not code-signed yet, so
+> Windows warns the first time you open it: on the SmartScreen prompt, choose **More info** →
+> **Run anyway**.
 
 ### Build from source
 
@@ -247,7 +247,7 @@ Baler 0.1 is the first public source release.
 | ✅ Linux (x86_64, ARM64) | Full desktop app, CLI, FUSE mount and packaging |
 | ✅ macOS (Apple Silicon, Intel) | Native menu bar, Finder Quick Actions, universal `.dmg` |
 | ✅ Windows (x64) | Dual `baler.com`/`baler.exe`, Explorer menus, installer and portable `.zip` |
-| 🚧 Packages | Unsigned on 0.1 |
+| 🚧 Packages | Signed and notarised on macOS; not yet signed on Windows |
 | 🚧 Benchmarks | Suite is in `scripts/bench/`; quiet-machine comparisons coming soon |
 
 Files that fail to open, or open differently from 7-Zip or libarchive, make the best
