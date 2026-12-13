@@ -259,10 +259,10 @@ jobs:
             --icns packaging/build/icons/baler.icns --out packaging/build/macos
           packaging/macos/build-dmg.sh --app packaging/build/macos/Baler.app --version "$VERSION" \
             --arch universal --out dist
-          # The signed binary on its own (command line, and `baler --gui`), for people who do
-          # not want the app bundle.
-          tar -C packaging/build/macos/Baler.app/Contents/MacOS -czf \
-            "dist/baler-$VERSION-macos-universal-cli.tar.gz" baler baler-sfx-aarch64-macos baler-sfx-x86_64-macos
+          # The binary on its own (command line, and `baler --gui`), for people who do not want
+          # the app bundle: fresh copies, signed outside the bundle.
+          packaging/macos/build-cli.sh --bin target/universal/baler \
+            --sfx-stubs target/universal-stubs --version "$VERSION" --arch universal --out dist
       - uses: actions/upload-artifact@v4
         with:
           name: macos-universal

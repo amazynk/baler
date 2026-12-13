@@ -447,7 +447,9 @@ the Quick Actions, which pass `--gui` first. The app's signature covers it, and 
 Homebrew cask links it onto `PATH` with `binary`; without Homebrew, symlink it yourself
 (`ln -s /Applications/baler.app/Contents/MacOS/baler /usr/local/bin/baler`; the SFX
 lookup follows the symlink). The `…-macos-universal-cli.tar.gz` release asset is the same
-signed binary with the stubs, for people who do not want the app bundle.
+build with the stubs, for people who do not want the app bundle. `build-cli.sh` signs and
+notarizes its own copies: the binary inside the bundle is signed as the bundle's main
+executable, and macOS kills it when it is started from anywhere else.
 
 **Homebrew:** `release.yml` renders `packaging/homebrew/baler.rb` with the dmg's SHA256.
 Put it in a tap (`amazynk/homebrew-tap`, `Casks/baler.rb`). Install with
