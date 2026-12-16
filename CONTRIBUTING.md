@@ -1,7 +1,7 @@
 # Contributing
 
 Thanks for helping. Bug reports, ideas and pull requests are welcome. Chat is on
-[Discord](https://amazynk.com/discord/), bugs go to
+[Discord](https://amazynk.com/discord/?source=baler), bugs go to
 [issues](https://github.com/amazynk/baler/issues/new/choose), and security problems go
 privately, as [SECURITY.md](SECURITY.md) describes. For anything large, start with an issue
 or a message on Discord so we can agree on the approach first. Everyone taking part is

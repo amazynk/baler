@@ -14,7 +14,7 @@
 # replaced by a `git` source (url + tag + commit) and one toolchain `archive` entry per
 # architecture (`only-arches: [x86_64]`, `only-arches: [aarch64]`).
 #
-# Community: https://amazynk.com/discord  (also in the AppStream metainfo)
+# Community: https://amazynk.com/discord/?source=baler  (also in the AppStream metainfo)
 app-id: com.amazynk.Baler
 runtime: org.freedesktop.Platform
 runtime-version: "24.08"

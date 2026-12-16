@@ -52,7 +52,7 @@ Optional Explorer integration for the current user (Open with, context menu, Sen
 Undo it before deleting this folder:
   powershell -ExecutionPolicy Bypass -File shell-integration.ps1 -Action Uninstall
 
-Community: https://amazynk.com/discord
+Community: https://amazynk.com/discord/?source=baler
 "@ | Set-Content -Encoding UTF8 (Join-Path $stage 'README.txt')
 
 # Portable zip (everything staged so far).

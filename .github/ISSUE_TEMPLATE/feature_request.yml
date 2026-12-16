@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        For an open-ended idea, start on [Discord](https://amazynk.com/discord/). Use this form for a concrete change.
+        For an open-ended idea, start on [Discord](https://amazynk.com/discord/?source=baler). Use this form for a concrete change.
   - type: textarea
     id: problem
     attributes:

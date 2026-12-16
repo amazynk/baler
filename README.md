@@ -32,7 +32,7 @@
   <a href="https://github.com/amazynk/baler/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/amazynk/baler/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status"></a>
   <a href="#license"><img src="https://img.shields.io/badge/license-GPL--3.0-4358e0?style=flat-square" alt="License: GPL-3.0"></a>
   <a href="#formats"><img src="https://img.shields.io/badge/formats-85%20file%20types-d9961e?style=flat-square" alt="85 file types"></a>
-  <a href="https://amazynk.com/discord/"><img src="https://img.shields.io/badge/chat-Discord-5865f2?style=flat-square" alt="Chat on Discord"></a>
+  <a href="https://amazynk.com/discord/?source=baler"><img src="https://img.shields.io/badge/chat-Discord-5865f2?style=flat-square" alt="Chat on Discord"></a>
 </p>
 
 </div>
@@ -255,7 +255,7 @@ Files that fail to open, or open differently from 7-Zip or libarchive, make the 
 
 ## Contributing
 
-Chat is on [Discord](https://amazynk.com/discord/), and bugs and format requests go to
+Chat is on [Discord](https://amazynk.com/discord/?source=baler), and bugs and format requests go to
 [issues](https://github.com/amazynk/baler/issues/new/choose). Before opening a pull request, read
 [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). Please report
 security vulnerabilities privately as described in [SECURITY.md](SECURITY.md) (or email

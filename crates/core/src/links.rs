@@ -1,12 +1,11 @@
 //! Project and publisher links shown by the CLI and GUI.
-//! Opening one is the browser's fetch: nothing is downloaded by baler, and no tracking
-//! parameters are added.
+//! The browser fetches these pages. The Discord link names the product and carries no user data.
 
 /// The publisher's website.
 pub const WEBSITE: &str = "https://amazynk.com/";
 
 /// Invite to the Amazynk / baler Discord community.
-pub const DISCORD: &str = "https://amazynk.com/discord/";
+pub const DISCORD: &str = "https://amazynk.com/discord/?source=baler";
 
 /// Zynk homepage.
 pub const ZYNK: &str = "https://zynk.it/";
@@ -52,10 +51,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn discord_invite_only_names_the_product() {
+        assert_eq!(DISCORD, "https://amazynk.com/discord/?source=baler");
+    }
+
+    #[test]
     fn links_are_plain_https() {
         for url in [
             WEBSITE,
-            DISCORD,
             ZYNK,
             ZYNK_DOWNLOAD,
             PAGEBARA,

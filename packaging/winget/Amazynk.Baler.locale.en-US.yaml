@@ -5,7 +5,7 @@ PackageVersion: "@VERSION@"
 PackageLocale: en-US
 Publisher: Amazynk
 PublisherUrl: https://amazynk.com
-PublisherSupportUrl: https://amazynk.com/discord
+PublisherSupportUrl: https://amazynk.com/discord/?source=baler
 PackageName: Baler
 PackageUrl: https://amazynk.com/baler
 License: GPL-3.0-or-later

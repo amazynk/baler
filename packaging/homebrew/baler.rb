@@ -1,7 +1,7 @@
 # Homebrew cask template for baler. release.yml fills @VERSION@ and @SHA256@ (of the
 # universal .dmg); submit to a tap (e.g. amazynk/homebrew-tap, Casks/baler.rb)
 # or to homebrew/cask once notable enough.
-# Community: https://amazynk.com/discord
+# Community: https://amazynk.com/discord/?source=baler
 cask "baler" do
   version "@VERSION@"
   sha256 "@SHA256@"

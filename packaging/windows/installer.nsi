@@ -26,7 +26,7 @@ SetCompressor /SOLID lzma
   !define OUTFILE "baler-${VERSION}-setup.exe"
 !endif
 !define HOMEPAGE "https://amazynk.com/baler"
-!define CONTACT "https://amazynk.com/discord"
+!define CONTACT "https://amazynk.com/discord/?source=baler"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\baler"
 
 !ifdef SIGN

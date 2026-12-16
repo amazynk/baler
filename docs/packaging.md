@@ -15,7 +15,7 @@ also runs locally.
 | **AppStream release date** | Update `<releases>` in `packaging/linux/com.amazynk.Baler.metainfo.xml` for every release |
 | **Signing secrets** (optional; unsigned builds still work) | see [Signing](#signing-and-notarization) |
 
-The community/contact URL is `https://amazynk.com/discord` everywhere (AppStream
+The community/contact URL is `https://amazynk.com/discord/?source=baler` everywhere (AppStream
 `<url type="contact">`, installer finish page, uninstall `HelpLink`, winget
 `PublisherSupportUrl`, comments in the Flatpak manifest and the Homebrew cask, since
 neither format has a field for it).

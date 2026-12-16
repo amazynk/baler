@@ -2,6 +2,12 @@
 
 All notable changes to Baler are recorded here.
 
+## [Unreleased]
+
+### Changed
+
+- The community link identifies Baler as the source of a Discord visit.
+
 ## [0.1.0] - 2026-12-01
 
 First public release of Baler — one binary for both the desktop app (`baler --gui`) and the
